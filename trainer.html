@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斐波那契形态训练器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: settings strip, then chart (left, dominant) beside a question panel (right); stacks on narrow screens */
+  --paper:#f2f4f8;
+  --panel:#ffffff;
+  --ink:#14203a;
+  --muted:#5a6579;
+  --rule:#d7dde7;
+  --grid:rgba(20,32,58,.06);
+  --gold:#9c6c0b;
+  --gold-line:#c18a17;
+  --gold-soft:rgba(193,138,23,.14);
+  --bull:#0d8a6c;
+  --bear:#c0433a;
+  --blue:#2e5ea8;
+  --blue-soft:rgba(46,94,168,.10);
+  --user:#7446d4;
+  --ok:#0d8a6c; --ok-soft:rgba(13,138,108,.12);
+  --no:#c0433a; --no-soft:rgba(192,67,58,.11);
+  --font-display:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0c1118; --panel:#131a25; --ink:#e3e7ee; --muted:#9aa5b6; --rule:#27334a; --grid:rgba(227,231,238,.05);
+    --gold:#e2b04c; --gold-line:#d9a53c; --gold-soft:rgba(226,176,76,.16); --bull:#36c1a0; --bear:#f06c60;
+    --blue:#80a8ea; --blue-soft:rgba(128,168,234,.12); --user:#b49bff; --ok:#36c1a0; --ok-soft:rgba(54,193,160,.14); --no:#f06c60; --no-soft:rgba(240,108,96,.14);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0c1118; --panel:#131a25; --ink:#e3e7ee; --muted:#9aa5b6; --rule:#27334a; --grid:rgba(227,231,238,.05);
+  --gold:#e2b04c; --gold-line:#d9a53c; --gold-soft:rgba(226,176,76,.16); --bull:#36c1a0; --bear:#f06c60;
+  --blue:#80a8ea; --blue-soft:rgba(128,168,234,.12); --user:#b49bff; --ok:#36c1a0; --ok-soft:rgba(54,193,160,.14); --no:#f06c60; --no-soft:rgba(240,108,96,.14);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-display);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--gold-line);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding:16px 20px 40px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:12px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+h1{margin:2px 0 0;font-stretch:78%;font-weight:800;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.05}
+.sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.statchips{display:flex;flex-wrap:wrap;gap:8px}
+.hdr-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.hdr-right .btn.primary{padding:12px 16px;font-size:14.5px}
+.statchip{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:6px 12px;min-width:84px}
+.statchip .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.statchip .v{font-family:var(--font-mono);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.settings{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.setgroup{display:flex;align-items:center;gap:8px}
+.setgroup>.lbl{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:transparent;padding:6px 10px;font-size:13px;font-weight:650;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--gold-soft);color:var(--gold)}
+select{font:inherit;font-size:13px;font-weight:600;padding:6px 8px;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{border:1.5px solid var(--rule);background:transparent;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer}
+.pchip[aria-pressed="true"]{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
+.btn{border:1.5px solid var(--rule);background:var(--panel);border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:650;cursor:pointer}
+.btn:hover{border-color:var(--gold-line)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.primary:hover{opacity:.9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.spacer{flex:1}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
+.chartcol{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:8px;min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 2px 8px;border-bottom:1px solid var(--rule);margin-bottom:6px}
+.tool{border:1px solid transparent;background:transparent;border-radius:7px;padding:5px 8px;font-size:13px;font-weight:650;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tool:hover{background:var(--grid)}
+.tool[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold)}
+.tool kbd{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:0 4px}
+.tsep{width:1px;height:22px;background:var(--rule);margin:0 4px}
+
+.chartwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#chart{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#chart.drawing{touch-action:none;cursor:crosshair}
+.chartfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:12.5px;color:var(--muted);padding:6px 4px 0}
+.chartfoot .hint{color:var(--ink)}
+.chartfoot .mono{font-family:var(--font-mono)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;min-width:0}
+.stephead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stepno{font-family:var(--font-mono);font-size:12px;color:var(--gold);font-weight:600}
+.panel h2{font-stretch:85%;font-size:1.35rem;line-height:1.15;margin:2px 0 6px}
+.intro{margin:0 0 12px;font-size:14.5px}
+.done{list-style:none;padding:0;margin:0 0 10px}
+.done li{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--rule);color:var(--muted)}
+.done li button{border:none;background:none;padding:0;text-align:left;color:inherit;cursor:pointer;font-size:13px}
+.done li button:hover{color:var(--ink);text-decoration:underline}
+.pill{display:inline-block;font-size:11px;font-weight:750;letter-spacing:.04em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.close{background:var(--gold-soft);color:var(--gold)}
+.pill.no{background:var(--no-soft);color:var(--no)}
+.pill.tag{background:var(--grid);color:var(--muted)}
+.qcard{border:1.5px solid var(--rule);border-radius:10px;padding:12px 12px 10px}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.qtext{font-size:15.5px;font-weight:650;line-height:1.35;margin:0 0 10px}
+.opts{display:grid;gap:6px;margin-bottom:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1.5px solid var(--rule);background:var(--paper);border-radius:8px;padding:8px 10px;font-size:14px;cursor:pointer;line-height:1.3}
+.opt .n{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:0 5px;margin-top:1px}
+.opt:hover{border-color:var(--gold-line)}
+.opt[aria-pressed="true"]{border-color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--no);background:var(--no-soft)}
+.opt:disabled{cursor:default}
+.priceRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.priceRow input{font-family:var(--font-mono);font-size:16px;padding:8px 10px;border:1.5px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);width:150px}
+.priceRow input:focus{border-color:var(--gold-line);outline:none}
+.btn.pick[aria-pressed="true"]{border-color:var(--user);color:var(--user)}
+.qactions{display:flex;gap:8px;justify-content:flex-end}
+.fb{margin-top:10px;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5}
+.fb.ok{background:var(--ok-soft)}
+.fb.close{background:var(--gold-soft)}
+.fb.no{background:var(--no-soft)}
+.fb .verdict{font-weight:800;font-size:14.5px;margin-bottom:4px}
+.fb.ok .verdict{color:var(--ok)}.fb.close .verdict{color:var(--gold)}.fb.no .verdict{color:var(--no)}
+.fb .ans{font-family:var(--font-mono);font-size:12.5px;margin-bottom:6px;color:var(--ink)}
+.fb .ref{font-size:12px;color:var(--muted);margin-top:6px}
+.next{margin-top:10px;display:flex;justify-content:flex-end}
+.summary h3{margin:12px 0 6px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tradegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.tradegrid>div{border:1px solid var(--rule);border-radius:8px;padding:6px 8px}
+.tradegrid .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.tradegrid .v{font-family:var(--font-mono);font-weight:600;font-size:14px}
+.tradegrid .sub{font-size:11.5px;color:var(--muted);margin-top:1px}.tradegrid .tg.hit{border-color:var(--bull);background:var(--ok-soft)}.tradegrid .tg.hit .sub{color:var(--bull);font-weight:600}.tradegrid .tg.stopped .sub{color:var(--bear)}
+.result{border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
+.result.win{background:var(--ok-soft)}.result.loss{background:var(--no-soft)}.result.pass{background:var(--gold-soft)}
+.result b.big{display:block;font-size:17px;margin-bottom:2px}
+.scoreline{font-family:var(--font-mono);font-size:22px;font-weight:600}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.statsbox{margin-top:14px;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:10px 14px}
+.statsbox summary{cursor:pointer;font-weight:700}
+.stattables{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--rule)}
+th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--gold-line)}
+/* svg */
+.ax{font-family:var(--font-mono);font-size:11px;fill:var(--muted)}
+.gl{stroke:var(--grid);stroke-width:1}
+.cu{fill:var(--panel);stroke:var(--bull);stroke-width:1.2}
+.cd{fill:var(--bear);stroke:var(--bear);stroke-width:1.2}
+.wu{stroke:var(--bull);stroke-width:1.1}
+.wd{stroke:var(--bear);stroke-width:1.1}
+.lasttag rect{fill:var(--ink)}
+.lasttag text{fill:var(--paper);font-family:var(--font-mono);font-size:11px;font-weight:600}
+.sess{stroke:var(--muted);stroke-dasharray:2 4;stroke-width:1.2}
+.sess-t{font-size:11px;fill:var(--muted);font-weight:600}
+.pv-c{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.pv-t{font-size:12px;font-weight:750;fill:var(--ink)}
+.t-h{stroke-width:1.4;stroke-dasharray:6 4}
+.t-h.level{stroke:var(--blue)}.t-h.core{stroke:var(--gold-line)}.t-h.stop{stroke:var(--bear)}.t-h.target{stroke:var(--bull)}.t-h.open{stroke:var(--ink);stroke-dasharray:2 3}.t-h.answer{stroke:var(--user);stroke-dasharray:none;stroke-width:1.6}
+.t-ht{font-size:11.5px;font-weight:650;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.t-ht.level{fill:var(--blue)}.t-ht.core{fill:var(--gold)}.t-ht.stop{fill:var(--bear)}.t-ht.target{fill:var(--bull)}.t-ht.open{fill:var(--ink)}.t-ht.answer{fill:var(--user)}
+.t-zone{fill:var(--gold-soft)}
+.t-zt{font-size:11px;font-weight:750;fill:var(--gold);letter-spacing:.04em}
+.t-seg{stroke:var(--blue);stroke-width:1.5;stroke-dasharray:6 5;fill:none}
+.t-segt{font-family:var(--font-mono);font-size:12.5px;font-weight:600;fill:var(--blue);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.ov-leg{fill:none;stroke:var(--gold-line);stroke-width:2.6;stroke-linejoin:round;opacity:.95}
+.d-line{stroke:var(--user);stroke-width:1.5;fill:none}
+.d-dash{stroke:var(--user);stroke-width:1.2;stroke-dasharray:5 4;fill:none;opacity:.8}
+.d-lvl{stroke:var(--user);stroke-width:1;opacity:.75}
+.d-lvl.core{stroke-width:1.6;opacity:1}
+.d-t{font-family:var(--font-mono);font-size:11px;fill:var(--user);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+.d-fill{fill:var(--user);opacity:.08}
+.d-pt{fill:var(--user)}
+.erasing .dg{cursor:pointer}
+.erasing .dg:hover *{opacity:.35}
+.dg .hit{stroke:transparent;stroke-width:12;fill:none}
+.xh{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.xtag rect{fill:var(--muted)}
+.xtag text{fill:var(--paper);font-family:var(--font-mono);font-size:11px;font-weight:600}
+.pickline{stroke:var(--user);stroke-width:1.6}
+.pick-t{font-size:12px;font-weight:750;fill:var(--user);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+@media (max-width:1100px){.app{grid-template-columns:1fr}}
+@media (max-width:640px){.wrap{padding:12px 16px 32px}#chart{min-width:780px}.keys{display:none}.tool kbd{display:none}.tradegrid{grid-template-columns:1fr 1fr}}
+.disc{font-size:12.5px;line-height:1.55;color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);max-width:900px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kicker">佩萨文托形态练习</div>
+      <h1>斐波那契形态训练器</h1>
+      <div class="sub">在随机生成的图表上识别佩萨文托形态，测量波段，规划入场、止损与 T1–T4 目标。 <a href="./">打开学习指南</a></div>
+    </div>
+    <div class="hdr-right"><div class="statchips" id="statchips"></div><button type="button" class="btn primary" id="newchart" title="快捷键：N">新图表</button></div>
+  </header>
+
+  <div class="settings" role="group" aria-label="训练设置">
+    <div class="setgroup"><span class="lbl">练习模式</span>
+      <div class="seg" id="set-mode"><button type="button" data-v="plan">制定交易计划</button><button type="button" data-v="spot">识别形态</button><button type="button" data-v="mixed">混合</button></div></div>
+    <div class="setgroup"><span class="lbl">难度</span>
+      <div class="seg" id="set-level"><button type="button" data-v="easy">简单</button><button type="button" data-v="normal">普通</button><button type="button" data-v="hard">困难</button></div></div>
+    <div class="setgroup"><label class="lbl" for="set-market">市场</label>
+      <select id="set-market"><option value="NQ">NQ 期货</option><option value="ES">ES 期货</option><option value="CL">原油</option><option value="GEN">通用股票</option></select></div>
+    <div class="setgroup"><span class="lbl">形态</span><div class="pchips" id="set-types"></div></div>
+  </div>
+
+  <div class="app">
+    <section class="chartcol" aria-label="图表">
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="绘图工具">
+        <button type="button" class="tool" data-tool="cursor" aria-pressed="true" title="快捷键：V">光标</button>
+        <span class="tsep"></span>
+        <button type="button" class="tool" data-tool="fib" title="快捷键：F">斐波那契回撤</button>
+        <button type="button" class="tool" data-tool="ext" title="快捷键：E">斐波那契扩展</button>
+        <button type="button" class="tool" data-tool="xabcd" title="快捷键：X">XABCD</button>
+        <button type="button" class="tool" data-tool="trend" title="快捷键：T">趋势线</button>
+        <button type="button" class="tool" data-tool="hline" title="快捷键：H">水平线</button>
+        <button type="button" class="tool" data-tool="measure" title="快捷键：M">测量</button>
+        <span class="tsep"></span>
+        <button type="button" class="tool" data-tool="erase">橡皮擦</button>
+        <button type="button" class="tool" id="undo" title="快捷键：Z">撤销</button>
+        <button type="button" class="tool" id="clear">清空</button>
+        <span class="tsep"></span>
+        <button type="button" class="tool" id="magnet" aria-pressed="true" title="点击时自动吸附到最近K线的最高点或最低点">磁吸</button>
+      </div>
+      <div class="chartwrap"><svg id="chart" viewBox="0 0 960 540" role="img" aria-label="练习行情图">
+        <defs><clipPath id="plotclip"><rect id="cliprect" x="0" y="0" width="0" height="0"></rect></clipPath></defs>
+        <g id="g-grid"></g>
+        <g clip-path="url(#plotclip)">
+          <g id="g-sess"></g>
+          <g id="g-teach-under"></g>
+          <g id="g-candles"></g>
+          <g id="g-overlay"></g>
+          <g id="g-teach"></g>
+          <g id="g-draw"></g>
+        </g>
+        <g id="g-labels"></g>
+        <g id="g-axis-tags"></g>
+        <g id="g-dyn"></g>
+      </svg></div>
+      <div class="chartfoot"><span class="hint" id="hint">选择工具测量波段。磁吸会将选点对齐到 K 线高低点。</span><span class="mono" id="meta"></span></div>
+      <div class="chartfoot keys" style="padding-top:2px"><span>快捷键：V 光标 · F 回撤 · E 扩展 · X XABCD · T 趋势线 · H 水平线 · M 测量 · Z 撤销 · Esc 取消 · 1–7 选择 · Enter 检查或继续 · N 新图表</span></div>
+    </section>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <details class="statsbox" id="statsbox">
+    <summary>训练统计</summary>
+    <div class="stattables" id="stattables"></div>
+    <p class="note">统计数据只保存在此浏览器中。 <button type="button" class="btn" id="resetstats" style="margin-left:6px">重置统计</button></p>
+  </details>
+  <p class="disc"><b>仅供教学练习。</b> 图表为随机生成的模拟行情。题目、目标位和仓位仅用于学习规则。期货、股票等交易有亏损风险。</p>
+</div>
+<script>
+/* =====================================================================
+   PATTERN GENERATORS
+   Every pattern is built in a canonical BUY orientation in unitless
+   values (main leg = 1.0), then mirrored for the SELL version and mapped
+   to market prices. Bars are a Brownian bridge between pivots, so each
+   labelled pivot is the exact extreme of its swing.
+   ===================================================================== */
+const MARKETS = {
+  NQ: { name: 'NQ 期货', tick: 0.25, dec: 2, base: [17200, 22800], leg: [70, 240], unit: 'pts', tf: '5分钟' },
+  ES: { name: 'ES 期货', tick: 0.25, dec: 2, base: [4700, 6400], leg: [12, 45], unit: 'pts', tf: '5分钟' },
+  CL: { name: '原油', tick: 0.01, dec: 2, base: [58, 92], leg: [0.7, 2.6], unit: '$', tf: '15分钟' },
+  GEN: { name: '通用股票', tick: 0.01, dec: 2, base: [40, 190], leg: [2.5, 9], unit: '$', tf: '60分钟' }
+};
+const TYPES = {
+  abcd: { name: 'AB = CD', pat: '形态 1 和 2', ch: '第08章', pdf: '1997 年版第47–55页 · 2007 年版第4章' },
+  gartley: { name: '加特利 222', pat: '形态 3 和 4', ch: '第09章', pdf: '1997 年版第56–68页 · 2007 年版第5章' },
+  reaction: { name: '反应形态', pat: '形态 5 和 6', ch: '第10章', pdf: '1997 年版第69–74页 · 2007 年版第8章' },
+  extension: { name: '延伸形态', pat: '形态 7 和 8', ch: '第11章', pdf: '1997 年版第75–83页 · 2007 年版第6章' },
+  drives: { name: '三驱动形态', pat: '形态 9 和 10', ch: '第12章', pdf: '1997 年版第84–91页 · 2007 年版第7章' },
+  butterfly: { name: '蝴蝶形态', pat: '附加形态', ch: '第13章', pdf: '1997 年版第103–107页 · 2007 年版第6章' }
+};
+
+function rng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+const rf = (r, a, b) => a + r() * (b - a);
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+function pickW(r, pairs) { const tot = pairs.reduce((s, p) => s + p[1], 0); let x = r() * tot; for (const [v, w] of pairs) { if ((x -= w) <= 0) return v; } return pairs[pairs.length - 1][0]; }
+const jit = (r, x, amt) => x * (1 + amt * (2 * r() - 1));
+
+/* builds [{t,v,role}] from [[v, dtFromPrevious, role], ...] */
+function seq(t0, items) {
+  let t = t0; const out = [];
+  items.forEach(([v, dt, role], i) => { if (i) t += dt; out.push({ t, v, role: role || null }); });
+  return out;
+}
+
+/* lead-in: approach the first pattern pivot from above (fromAbove) or below with n small swings */
+function leadIn(r, vS, fromAbove, n, h) {
+  const out = [];
+  let cur = fromAbove ? vS + h : vS - h;
+  out.push([cur, 0]);
+  for (let i = 0; i < n; i++) {
+    const rem = vS - cur;
+    const move = rem * rf(r, 0.4, 0.62);
+    const ext = cur + move;
+    const back = ext - move * rf(r, 0.3, 0.55);
+    out.push([ext, ri(r, 3, 5)], [back, ri(r, 2, 4)]);
+    cur = back;
+  }
+  return out;
+}
+
+/* ---------- canonical BUY generators ----------
+   Ratios follow the updated (2007) rules used in the study guide.
+   Every trade carries the guide's four-target ladder:
+   T1/T2/T3 at .382/.618/.786 of the move into the completion point,
+   T4 back to its start (or a 1.272 extension for the Butterfly and Three drives). */
+const GEN = {};
+const ladder = (E, S, last) => [0.382, 0.618, 0.786, last].map(k => E + k * (S - E));
+const NEXT = { 1: 1.272, 1.272: 1.618, 1.618: 2.0, 2.0: 2.618 };
+/* failure paths: most stop out before T1; some fill T1 first and scratch the rest at breakeven */
+const failBounce = (r, E, S) => E + (r() < 0.38 ? rf(r, 0.43, 0.52) : rf(r, 0.16, 0.26)) * (S - E);
+
+GEN.abcd = (r, o) => {
+  let b = pickW(r, [[0.618, 0.36], [0.786, 0.3], [0.5, 0.14], [0.382, 0.2]]);
+  if (o.level === 'easy') b = pick(r, [0.618, 0.786]);
+  const shallow = b <= 0.5;
+  /* a shallow, slow BC points to a bigger CD; .618/.786 usually gives an equal CD */
+  const k = shallow ? pickW(r, [[1, 0.25], [1.272, 0.35], [1.618, 0.25], [2.0, 0.15]]) : pickW(r, [[1, 0.55], [1.272, 0.25], [1.618, 0.13], [2.0, 0.07]]);
+  const bj = jit(r, b, o.j), kj = jit(r, k, o.j * 0.8);
+  const A = 1, B = 0, C = bj, D = C - kj;
+  const tAB = ri(r, 5, 8);
+  const tBC = shallow ? Math.max(4, Math.round(tAB * rf(r, 0.8, 1.15))) : Math.max(3, Math.round(tAB * rf(r, 0.45, 0.75)));
+  const extended = k > 1;
+  const tCD = extended ? Math.max(9, Math.round(tAB * rf(r, 1.2, 1.7))) : (o.level === 'hard' ? tAB + ri(r, -1, 1) : tAB);
+  const lead = leadIn(r, A, false, o.decoys, rf(r, 0.42, 0.58));
+  const items = lead.concat([[A, ri(r, 4, 6), 'A'], [B, tAB, 'B'], [C, tBC, 'C']]);
+  if (extended) {
+    const d1 = Math.max(2, Math.round(tCD * 0.3));
+    items.push([C - 0.42, d1, null], [C - 0.8, 1, null], [D, Math.max(3, tCD - d1 - 1), 'D']);
+  } else items.push([D, tCD, 'D']);
+  const nk = NEXT[k];
+  return {
+    items, meta: { b, k, extended, shallow, tAB, tBC, tCD }, completion: 'D',
+    trade: { entry: D, stop: C - nk - 0.03, targets: ladder(D, A, 1), labels: ['.382 AD', '.618 AD', '.786 AD', '回到 A 点'] },
+    success: { to: D + rf(r, 0.72, 1.06) * (A - D) }, fail: { bounce: failBounce(r, D, A), to: C - nk - 0.32 },
+    pSuccess: 0.62
+  };
+};
+
+GEN.gartley = (r, o) => {
+  const trap = o.level === 'hard' && r() < 0.25 ? 'shallow' : null;
+  let rr = pickW(r, [[0.786, 0.48], [0.618, 0.36], [0.707, 0.1], [0.5, 0.06]]);
+  let b = pickW(r, [[0.618, 0.4], [0.786, 0.35], [0.5, 0.12], [0.382, 0.13]]);
+  if (o.level === 'easy') { rr = pick(r, [0.618, 0.786]); b = pick(r, [0.618, 0.786]); }
+  if (o.level !== 'hard' && rr === 0.5) rr = 0.618;
+  /* keep B inside .382–.786 of XA: shallow D values need a deep C */
+  if (rr === 0.5) b = 0.786;
+  if (rr === 0.618 && b === 0.382) b = 0.5;
+  let a, X = 0, A = 1, B, C, D, tBC;
+  /* an AB of 9+ bars warns of a deeper D (.786); used only with .786 completions */
+  const longAB = !trap && rr === 0.786 && r() < 0.5;
+  const tAB = longAB ? ri(r, 9, 11) : ri(r, 5, 8);
+  const tCD = o.level === 'hard' ? tAB + ri(r, -1, 1) : tAB;
+  if (trap) {
+    a = rf(r, 0.5, 0.6); b = rf(r, 0.27, 0.33);
+    B = A - a; C = B + b * a; D = C - rf(r, 2.8, 3.3) * b * a; tBC = ri(r, 1, 2);
+    rr = (A - D) / (A - X);
+  } else {
+    const rj = jit(r, rr, o.j), bj = jit(r, b, o.j);
+    a = rj / (2 - bj); B = A - a; C = B + bj * a; D = A - rj; tBC = ri(r, 5, 7);
+  }
+  const tAD = tAB + tBC + tCD;
+  const tXA = Math.max(8, Math.round(tAD * rf(r, 0.9, 1.4)));
+  const lead = leadIn(r, X, true, o.decoys, rf(r, 0.5, 0.7));
+  const items = lead.concat([[X, ri(r, 4, 6), 'X'], [A, tXA, 'A'], [B, tAB, 'B'], [C, tBC, 'C'], [D, Math.max(3, tCD), 'D']]);
+  return {
+    items, meta: { r: rr, b, a, trap, tXA, tAD, tAB, longAB }, completion: 'D',
+    trade: { entry: D, stop: X - 0.03, targets: ladder(D, A, 1), labels: ['.382 AD', '.618 AD', '.786 AD', '回到 A 点'] },
+    success: { to: D + rf(r, 0.72, 1.06) * (A - D) }, fail: { bounce: failBounce(r, D, A), to: A - pick(r, [1.272, 1.618]) },
+    pSuccess: trap ? 0.35 : 0.72
+  };
+};
+
+GEN.reaction = (r, o) => {
+  let rr = pickW(r, [[0.618, 0.44], [0.786, 0.42], [0.707, 0.14]]);
+  if (o.level === 'easy') rr = pick(r, [0.618, 0.786]);
+  /* hard level: after a thrust 3–5× the normal bar, A may stop at .382–.50 */
+  const thrust = o.level === 'hard' && r() < 0.22;
+  if (thrust) rr = pick(r, [0.382, 0.5]);
+  const rj = jit(r, rr, o.j);
+  const X = 0, P1 = 1, A = 1 - rj;
+  const tX1 = thrust ? 3 : ri(r, 5, 8);
+  const short = r() < 0.55;
+  const t1A = short ? ri(r, 3, 5) : ri(r, 8, 10);
+  const openVar = r() < 0.3;
+  const lead = leadIn(r, X, true, Math.min(o.decoys, 1), rf(r, 0.22, 0.34));
+  const items = lead.concat([[X, ri(r, 4, 6), 'X'], [P1, tX1, '1'], [A, t1A, 'A']]);
+  return {
+    items, meta: { r: rr, short, t1A, tX1, openVar, thrust }, completion: 'A',
+    trade: { entry: A, stop: X - 0.03, targets: ladder(A, P1, 1), labels: ['1→A 的 .382', '1→A 的 .618', '1→A 的 .786', '回到 1 点'] },
+    success: { to: A + rf(r, 0.74, 1.15) * (P1 - A), fast: short }, fail: { bounce: failBounce(r, A, P1), to: X - 0.22 },
+    pSuccess: 0.68
+  };
+};
+
+GEN.extension = (r, o) => {
+  let e = pickW(r, [[1.272, 0.55], [1.618, 0.35], [2.0, 0.1]]);
+  if (o.level === 'easy') e = pickW(r, [[1.272, 0.6], [1.618, 0.4]]);
+  const ej = jit(r, e, o.j * 0.8);
+  const X = 0, P1 = 1, A = 1 - ej;
+  const tX1 = ri(r, 4, 7), t1A = e > 1.4 ? ri(r, 4, 6) : ri(r, 5, 8);
+  const openVar = r() < 0.4;
+  const lead = leadIn(r, X, true, Math.min(o.decoys, 1), rf(r, 0.2, 0.32));
+  const items = lead.concat([[X, ri(r, 4, 6), 'X'], [P1, tX1, '1'], [A, t1A, 'A']]);
+  const nx = NEXT[e];
+  return {
+    items, meta: { e, openVar, tX1, t1A, next: nx }, completion: 'A',
+    trade: { entry: A, stop: 1 - nx - 0.06, targets: ladder(A, P1, 1), labels: ['1→A 的 .382', '1→A 的 .618', '1→A 的 .786', '回到 1 点'] },
+    success: { to: A + rf(r, 0.72, 1.1) * (P1 - A) }, fail: { bounce: failBounce(r, A, P1), to: 1 - nx - 0.4 },
+    pSuccess: 0.66
+  };
+};
+
+GEN.drives = (r, o) => {
+  /* built as a top, then negated to the BUY (bottom) version */
+  let ra = pick(r, [0.618, 0.786]), rc = pick(r, [0.618, 0.786]);
+  if (o.level === 'hard' && r() < 0.15) ra = rc = 0.382;
+  const e1 = pickW(r, [[1.272, 0.65], [1.618, 0.35]]);
+  const e2 = r() < 0.85 ? e1 : (e1 > 1.4 ? 1.272 : 1.618);
+  const s = 0, P1 = 1, A = P1 - jit(r, ra, o.j) * (P1 - s);
+  const P2 = A + jit(r, e1, o.j * 0.7) * (P1 - A);
+  const C = P2 - jit(r, rc, o.j) * (P2 - A);
+  const P3 = C + jit(r, e2, o.j * 0.7) * (P2 - C);
+  const ts1 = ri(r, 5, 8), t1A = ri(r, 3, 4), tA2 = ri(r, 5, 8), t2C = ri(r, 3, 4);
+  /* time symmetry: equal bars, or a Fibonacci ratio such as 5:8 on hard */
+  const fibTime = o.level === 'hard' && r() < 0.3;
+  const tC3 = fibTime ? (tA2 <= 5 ? 8 : Math.max(3, Math.round(tA2 * 0.618))) : tA2;
+  const neg = v => -v;
+  const lead = leadIn(r, 0, false, o.decoys, rf(r, 0.35, 0.5));
+  const items = lead.concat([[neg(s), ri(r, 4, 6), 'S'], [neg(P1), ts1, '1'], [neg(A), t1A, 'A'], [neg(P2), tA2, '2'], [neg(C), t2C, 'C'], [neg(P3), tC3, '3']]);
+  const leg = P2 - C, whole = P3 - s;
+  const nextE = e2 < 1.4 ? 1.618 : 1.618 + 0.25;
+  const sk = pickW(r, [[rf(r, 0.64, 0.84), 0.6], [rf(r, 0.84, 1.05), 0.3], [rf(r, 1.28, 1.4), 0.1]]);
+  return {
+    items, meta: { ra, rc, e1, e2, tA2, tC3, fibTime }, completion: '3',
+    trade: { entry: neg(P3), stop: neg(C + nextE * leg) - 0.02, targets: ladder(neg(P3), neg(s), 1.272), labels: ['整段走势的 .382', '整段走势的 .618', '整段走势的 .786', '1.272 延伸'] },
+    success: { to: neg(P3) + sk * whole }, fail: { bounce: neg(P3) + (r() < 0.38 ? rf(r, 0.43, 0.5) : rf(r, 0.15, 0.25)) * whole, to: neg(P3) - 0.7 * leg - 0.2 },
+    pSuccess: 0.62
+  };
+};
+
+GEN.butterfly = (r, o) => {
+  let rb = pickW(r, [[0.786, 0.42], [0.618, 0.3], [0.5, 0.1], [0.382, 0.1], [0.886, 0.08]]);
+  let e = pickW(r, [[1.272, 0.55], [1.618, 0.3], [2.0, 0.15]]);
+  if (o.level === 'easy') { rb = pick(r, [0.786, 0.618]); e = pickW(r, [[1.272, 0.65], [1.618, 0.35]]); }
+  const rc = pickW(r, [[0.618, 0.4], [0.786, 0.35], [0.5, 0.15], [0.382, 0.1]]);
+  const X = 0, A = 1, B = A - jit(r, rb, o.j), C = B + jit(r, rc, o.j) * (A - B), D = A - jit(r, e, o.j * 0.7);
+  const m = (C - D) / 1.382, c1 = C - m, c2 = c1 + 0.618 * m;
+  const lead = leadIn(r, X, true, o.decoys, rf(r, 0.45, 0.65));
+  const items = lead.concat([[X, ri(r, 4, 6), 'X'], [A, ri(r, 8, 12), 'A'], [B, ri(r, 4, 6), 'B'], [C, ri(r, 3, 5), 'C'], [c1, ri(r, 3, 5), null], [c2, ri(r, 2, 3), null], [D, ri(r, 3, 5), 'D']]);
+  const nx = NEXT[e];
+  return {
+    items, meta: { rb, rc, e, next: nx }, completion: 'D',
+    trade: { entry: D, stop: A - nx - 0.05, targets: ladder(D, A, 1.272), labels: ['.382 AD', '.618 AD', '.786 AD', '1.272 AD'] },
+    success: { to: D + rf(r, 0.72, 1.3) * (A - D) }, fail: { bounce: failBounce(r, D, A), to: A - nx - 0.38 },
+    pSuccess: 0.78
+  };
+};
+
+/* ---------- assemble a scenario: orientation, outcome path, prices, bars ---------- */
+function buildScenario(type, opts) {
+  const seed = opts.seed;
+  const r = rng(seed);
+  const levelCfg = { easy: { j: 0, decoys: 1 }, normal: { j: 0.015, decoys: 1 }, hard: { j: 0.03, decoys: 2 } }[opts.level];
+  const o = { level: opts.level, j: levelCfg.j, decoys: levelCfg.decoys };
+  const g = GEN[type](r, o);
+  const buy = opts.dir ? opts.dir === 'buy' : r() < 0.5;
+  const success = r() < g.pSuccess;
+  // pattern pivots
+  const base = seq(0, g.items);
+  const comp = base.find(p => p.role === g.completion);
+  let t = comp.t;
+  const vComp = comp.v;
+  const out = [];
+  if (success) {
+    const up = g.success.to - vComp;
+    const fast = g.success.fast !== false;
+    const t1 = t + (fast ? ri(r, 5, 8) : ri(r, 8, 12));
+    out.push({ t: t1, v: vComp + up * 0.72 }, { t: t1 + ri(r, 2, 3), v: vComp + up * 0.55 }, { t: t1 + ri(r, 7, 10), v: g.success.to });
+  } else {
+    const t1 = t + ri(r, 3, 4);
+    out.push({ t: t1, v: g.fail.bounce }, { t: t1 + ri(r, 7, 11), v: g.fail.to }, { t: t1 + ri(r, 13, 15), v: g.fail.to + 0.18 * Math.abs(g.fail.bounce - g.fail.to) });
+  }
+  // fix monotonic times for the outcome
+  for (let i = 1; i < out.length; i++) if (out[i].t <= out[i - 1].t) out[i].t = out[i - 1].t + 2;
+  const all = base.concat(out);
+  const sgn = buy ? 1 : -1;
+  const mk = MARKETS[opts.market];
+  const tick = mk.tick;
+  const U = rf(r, mk.leg[0], mk.leg[1]);
+  const P0 = rf(r, mk.base[0], mk.base[1]);
+  const toP = v => Math.round((P0 + sgn * v * U) / tick) * tick;
+  const piv = all.map(p => ({ t: p.t, p: toP(p.v), role: p.role }));
+  // de-duplicate equal neighbouring prices (rounding)
+  for (let i = 1; i < piv.length; i++) if (piv[i].p === piv[i - 1].p) piv[i].p += (i % 2 ? tick : -tick);
+  const gaps = {};
+  const meta = Object.assign({}, g.meta);
+  let sessionT = null;
+  if (meta.openVar) { const X = piv.find(p => p.role === 'X'); gaps[X.t] = X.p; sessionT = X.t; }
+  const bars = genBars(piv, { seed: seed ^ 0x9e3779b9, noise: opts.level === 'hard' ? 0.38 : 0.32, gaps, tick });
+  const roles = {};
+  let start = null;
+  piv.forEach(p => { if (p.role === 'S') start = p; else if (p.role) roles[p.role] = p; });
+  const trade = { entry: toP(g.trade.entry), stop: toP(g.trade.stop), targets: g.trade.targets.map(toP), labels: g.trade.labels };
+  return { type, buy, success, seed, level: opts.level, market: opts.market, mk, tick, U, piv, bars, roles, start, meta, trade, completion: g.completion, sessionT };
+}
+
+/* ---------- bars ---------- */
+function genBars(pivots, opt) {
+  const r = rng(opt.seed || 7);
+  const tick = opt.tick || 0.01;
+  const T0 = pivots[0].t, T1 = pivots[pivots.length - 1].t, N = T1 - T0 + 1;
+  const path = new Array(N), segOf = new Array(N);
+  for (let i = 0; i < pivots.length - 1; i++) {
+    const a = pivots[i], b = pivots[i + 1], n = b.t - a.t;
+    const lo = Math.min(a.p, b.p), hi = Math.max(a.p, b.p), span = (hi - lo) || tick;
+    const sig = (opt.noise ?? 0.32) * span / Math.sqrt(n);
+    const w = [0];
+    for (let k = 1; k <= n; k++) w.push(w[k - 1] + gauss(r) * sig);
+    for (let k = 0; k <= n; k++) {
+      let v = a.p + (b.p - a.p) * k / n + (w[k] - k / n * w[n]);
+      v = Math.max(lo + span * 0.05, Math.min(hi - span * 0.05, v));
+      if (k === 0) v = a.p; if (k === n) v = b.p;
+      path[a.t - T0 + k] = v;
+      if (k > 0) segOf[a.t - T0 + k] = i; else if (segOf[a.t - T0] === undefined) segOf[a.t - T0] = i;
+    }
+  }
+  const piv = {};
+  pivots.forEach((pv, i) => {
+    const prev = pivots[i - 1], next = pivots[i + 1];
+    let type;
+    if (prev && next) type = pv.p > prev.p ? 'H' : 'L'; else if (next) type = pv.p > next.p ? 'H' : 'L'; else type = pv.p > prev.p ? 'H' : 'L';
+    piv[pv.t] = { type, p: pv.p, i };
+  });
+  let moves = 0;
+  for (let k = 1; k < N; k++) moves += Math.abs(path[k] - path[k - 1]);
+  const avg = Math.max(moves / (N - 1), tick) * 1.15;
+  const q = v => Math.round(v / tick) * tick;
+  const bars = [];
+  for (let k = 0; k < N; k++) {
+    const t = T0 + k, pv = piv[t];
+    let c = path[k];
+    let o = k ? bars[k - 1].c : c + (r() - 0.5) * avg;
+    const gap = opt.gaps && opt.gaps[t] !== undefined;
+    if (gap) o = opt.gaps[t];
+    let h, l;
+    if (pv) {
+      const nb = [pivots[pv.i - 1], pivots[pv.i + 1]].filter(Boolean).map(x => x.p);
+      const lo = pv.type === 'H' ? Math.min(...nb) : pv.p, hi = pv.type === 'H' ? pv.p : Math.max(...nb);
+      c = pv.type === 'H' ? pv.p - avg * (0.25 + r() * 0.6) : pv.p + avg * (0.25 + r() * 0.6);
+      c = Math.max(lo, Math.min(hi, c));
+      if (!k && !gap) o = pv.type === 'H' ? pv.p - avg * 0.4 : pv.p + avg * 0.4;
+      if (pv.type === 'H') { o = Math.min(o, pv.p); } else { o = Math.max(o, pv.p); }
+      h = pv.type === 'H' ? pv.p : Math.min(hi, Math.max(o, c) + r() * avg * 0.35);
+      l = pv.type === 'L' ? pv.p : Math.max(lo, Math.min(o, c) - r() * avg * 0.35);
+    } else {
+      const si = segOf[k], a = pivots[si], b = pivots[si + 1];
+      const lo = Math.min(a.p, b.p), hi = Math.max(a.p, b.p), eps = (hi - lo) * 0.01 + tick;
+      o = Math.max(lo + eps, Math.min(hi - eps, o));
+      c = Math.max(lo + eps, Math.min(hi - eps, c));
+      h = Math.min(hi - eps, Math.max(o, c) + r() * avg * 0.55);
+      l = Math.max(lo + eps, Math.min(o, c) - r() * avg * 0.55);
+    }
+    o = q(o); c = q(c); h = q(Math.max(h, o, c)); l = q(Math.min(l, o, c));
+    if (pv) { if (pv.type === 'H') h = pv.p; else l = pv.p; }
+    bars.push({ t, o, h, l, c });
+  }
+  return bars;
+}
+
+if (typeof module !== 'undefined') module.exports = { MARKETS, TYPES, buildScenario, genBars, rng };
+/* =====================================================================
+   QUESTION ENGINE
+   Each round = steps. A step has a cut (last visible bar), visible labels,
+   an intro and questions. Questions carry their own grading data,
+   explanation builder and a "teach" layer drawn on the chart afterwards.
+   Rules follow the study guide, which uses Pesavento's updated (2007)
+   ratios wherever the 1997 and 2007 books differ, and one T1–T4 target
+   ladder for every pattern.
+   ===================================================================== */
+const STD = [0.382, 0.5, 0.618, 0.707, 0.786];
+const r3 = x => x.toFixed(3).replace(/^0/, '');
+const nearest = (x, list) => list.reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b, list[0]);
+const uniqSorted = arr => [...new Set(arr.filter(v => v > 0))].sort((a, b) => a - b);
+/* micro contracts (or shares) used by the position-sizing question: dollars per 1.00 of price */
+const MICRO = {
+  NQ: { name: 'MNQ', per: 2, unit: 'contract', perTxt: '每点2美元' },
+  ES: { name: 'MES', per: 5, unit: 'contract', perTxt: '每点5美元' },
+  CL: { name: 'MCL', per: 100, unit: 'contract', perTxt: '价格每变动1.00美元为100美元' },
+  GEN: { name: 'shares', per: 1, unit: 'share', perTxt: '价格每变动1.00美元为1美元' }
+};
+
+function fmtNum(p, dec) { return p.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+const usd = x => '$' + x.toLocaleString('en-US', { minimumFractionDigits: Math.abs(x % 1) > 1e-9 ? 2 : 0, maximumFractionDigits: 2 });
+
+function buildRound(s, mode) {
+  const R = s.roles, sg = s.buy ? -1 : 1, tick = s.tick, dec = s.mk.dec;
+  const f = p => fmtNum(p, dec);
+  const fd = d => s.mk.unit === '$' ? '$' + fmtNum(Math.abs(d), dec) : fmtNum(Math.abs(d), dec) + ' 点';
+  const leg = (a, b) => Math.abs(R[b].p - R[a].p);
+  const nb = (a, b) => R[b].t - R[a].t;
+  const at = (role, k, len) => R[role].p + sg * k * len;           // move from role toward the completion side
+  const into = s.buy ? '下跌' : '上涨', away = s.buy ? '上涨' : '下跌';
+  const act = s.buy ? 'buy' : 'sell', Act = s.buy ? '买入' : '卖出';
+  const beyond = s.buy ? '下方' : '上方', brk = s.buy ? '跌破' : '突破';
+  const plus = sg < 0 ? '+' : '−';
+  const T = TYPES[s.type];
+  const patNo = { abcd: s.buy ? 2 : 1, gartley: s.buy ? 3 : 4, reaction: s.buy ? 5 : 6, extension: s.buy ? 7 : 8, drives: s.buy ? 10 : 9, butterfly: null }[s.type];
+  const patName = patNo ? `形态${patNo}` : '蝴蝶形态';
+  const last = s.bars[s.bars.length - 1].t;
+  const tolOf = (len, frac) => Math.max(2 * tick, frac * len);
+  const H = (p, text, cls) => ({ k: 'h', p, text, cls: cls || 'level' });
+  const Z = (lo, hi, text) => ({ k: 'zone', lo: Math.min(lo, hi), hi: Math.max(lo, hi), text });
+  const SEG = (a, b, text) => ({ k: 'seg', a: R[a], b: R[b], text });
+  const mc = (o) => Object.assign({ kind: 'mc', pts: 10 }, o);
+  const pq = (o) => Object.assign({ kind: 'price', pts: 10 }, o);
+  const opt = (v, label) => ({ v, label });
+  const ratioOpts = list => list.map(v => opt(v, typeof v === 'number' ? r3(v) : v));
+  const shuffle = (arr, seed) => { const r = rng(seed); const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let qn = 0;
+  const shuf = arr => shuffle(arr, s.seed + (qn++) * 7919);
+  const firstCross = (from, level, dirBeyond) => {
+    for (const b of s.bars) if (b.t > from && (dirBeyond < 0 ? b.l <= level : b.h >= level)) return b.t;
+    return null;
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const avgRange = (t0, t1) => { const bs = s.bars.filter(b => b.t >= t0 && b.t <= t1); return bs.reduce((a, b) => a + b.h - b.l, 0) / Math.max(1, bs.length); };
+  function ratioOptsNum(list) { return list.map(v => opt(v, `${v} 根K线`)); }
+
+  const steps = [];
+  const IDS = [['abcd', 'AB = CD'], ['gartley', '加特利 222'], ['butterfly', '蝴蝶形态'], ['reaction', '反应形态（形态5/6）'], ['extension', '延伸形态（形态7/8）'], ['drives', '三驱动形态'], ['none', '无有效形态']];
+
+  /* ---------- the trade ladder ---------- */
+  const TG = s.trade.targets, TL = s.trade.labels;
+  const legName = { abcd: 'A→D', gartley: 'A→D', butterfly: 'A→D', reaction: '1→A 的回撤', extension: '1→A 的回落', drives: '从驱动1起点到 3 点的整段走势' }[s.type];
+  const legLen = s.type === 'drives' ? Math.abs(R['3'].p - s.start.p) : (s.type === 'reaction' || s.type === 'extension') ? leg('1', 'A') : leg('A', 'D');
+  const ladderTeach = () => [H(s.trade.entry, `${Act} ${f(s.trade.entry)}`, 'open'), H(s.trade.stop, '止损  ' + f(s.trade.stop), 'stop')]
+    .concat(TG.map((p, i) => H(p, `T${i + 1} ${TL[i]}  ${f(p)}`, 'target')));
+  const t4Text = () => (s.type === 'butterfly' || s.type === 'drives') ? `T4 是${s.type === 'drives' ? '整段走势' : 'AD'}的 1.272 延伸，越过${s.type === 'drives' ? '驱动1的起点' : ' A 点'}（${f(TG[3])}）` : `T4 是${TL[3]}（${f(TG[3])}）`;
+
+  const targetQ = () => pq({
+    tag: '目标', text: `你在 ${s.completion} 点（${f(s.trade.entry)}）${Act}。在图上点击或输入 T1，即目标阶梯中的第一个目标。`, lo: TG[0], hi: TG[0], tol: tolOf(legLen, 0.02),
+    explain: () => `每个形态都使用同一组四级目标阶梯。进入 ${s.completion} 的这段走势是${legName}，幅度 ${fd(legLen)}，所以 T1 = ${s.completion} ${plus} .382 × ${fd(legLen)} = <b>${f(TG[0])}</b>。T2（.618）是 ${f(TG[1])}，T3（.786）是 ${f(TG[2])}，${t4Text()}。分四批逐步离场，T1 成交后把止损移到保本位。`,
+    ref: `${T.ch} · 目标 · 第17章 · 仓位管理`, teach: ladderTeach()
+  });
+
+  /* ---------- updated-book questions that rotate onto the completion step ---------- */
+  const signsQ = () => {
+    const warn = [['gap', `向 ${s.completion} ${s.buy ? '跳空下跌' : '跳空上涨'}`], ['wide', `进入 ${s.completion} 时出现异常宽大的K线`], ['tail', `进入 ${s.completion} 时多根K线收在${s.buy ? '低点' : '高点'}附近`], ['steep', '最后一段走势比第一段陡峭得多']];
+    const conf = [['tweezer', `${s.buy ? '镊子底' : '镊子顶'}：两根K线的${s.buy ? '低点' : '高点'}相等`], ['gapyou', `${s.completion} 之后向${s.buy ? '上' : '下'}跳空`], ['tailyou', `一根宽大的K线收在${s.buy ? '高点' : '低点'}`], ['wait', '等待一整根K线走完，没有创出新的极值']];
+    const rr = rng(s.seed ^ 0x51ed27), askWarn = rr() < 0.5;
+    const pickFrom = (arr, n) => shuffle(arr, s.seed ^ 0x2c1b3c6d).slice(0, n);
+    const ans = (askWarn ? warn : conf)[Math.floor(rr() * 4)];
+    const opts = shuf([ans].concat(pickFrom(askWarn ? conf : warn, 3))).map(([v, l]) => opt(v, l));
+    return mc({
+      tag: '信号', text: askWarn ? `${s.completion} 点刚刚形成。下面哪一项是需要等待或放弃的警示信号？` : `${s.completion} 点刚刚形成。下面哪一项能确认转折？`,
+      options: opts, answer: ans[0],
+      explain: () => `动能仍然过强的警示信号：向完成点跳空（连续三次跳空开盘说明对方仍占主导）、异常宽大的K线、K线收在${s.buy ? '低点' : '高点'}附近，以及最后一段走势比第一段陡峭得多。转折已经成立的确认信号：${s.buy ? '镊子底' : '镊子顶'}、向你的方向跳空或出现收在你这一方的宽大K线，或者干脆等待一整根K线（Shapiro 的反复确认法）。只要出现一个警示信号，就应等待确认。`,
+      ref: '第17章 · 警示与确认信号'
+    });
+  };
+  const sizeQ = () => {
+    const m = MICRO[s.market] || MICRO.GEN, rr = rng(s.seed ^ 0x2545f491);
+    const acct = [25000, 50000, 100000][Math.floor(rr() * 3)];
+    const riskD = acct * 0.01, dist = Math.abs(s.trade.entry - s.trade.stop), per = dist * m.per;
+    const n = Math.floor(riskD / per + 1e-9), three = Math.floor(acct * 0.03 / per + 1e-9);
+    const lab = v => m.unit === 'share' ? `${v.toLocaleString('en-US')} 股` : `${v} 张 ${m.name}`;
+    let vals, answer;
+    if (n === 0) { answer = 'pass'; vals = [1, 2, Math.max(3, three)]; }
+    else {
+      answer = n; vals = [n, n * 2, Math.max(1, Math.floor(n / 2)), Math.max(three, n * 3)];
+      let k = 1; while (new Set(vals).size < 4) vals = [...new Set(vals)].concat([n + k++]);
+      vals = [...new Set(vals)].slice(0, 4).sort((a, b) => a - b);
+    }
+    const options = vals.map(v => opt(v, lab(v))).concat(n === 0 ? [opt('pass', `放弃：每${m.unit === 'share' ? '股' : '张合约'}的风险超过 1%`)] : []);
+    const what = m.unit === 'share' ? '股' : `${m.name} 合约（${m.perTxt}）`;
+    return mc({
+      tag: '仓位', text: `你的账户有 ${usd(acct)}，每笔交易风险 1%。止损设在 ${f(s.trade.stop)}，你最多可以${Act}多少${what}？`,
+      options, answer,
+      explain: () => `${usd(acct)} 的 1% 是 ${usd(riskD)}。从入场 ${f(s.trade.entry)} 到止损 ${f(s.trade.stop)} 相距 ${fd(dist)}，按${m.perTxt}计算，每${m.unit === 'share' ? '股' : '张合约'}的风险为 ${usd(Math.round(per * 100) / 100)}。${usd(riskD)} ÷ ${usd(Math.round(per * 100) / 100)} = ${(riskD / per).toFixed(1)}，向下取整：<b>${n === 0 ? '放弃' : lab(n)}</b>。学习阶段保持 1%，任何时候都不要超过 3%${three > 0 ? `（此处相当于 ${lab(three)}）` : ''}。如果每${m.unit === 'share' ? '股' : '张合约'}的风险已超过你设定的比例，就放弃：总会有风险可接受的新机会出现。`,
+      ref: '第17章 · 仓位管理', teach: [H(s.trade.entry, `${Act} ${f(s.trade.entry)}`, 'open'), H(s.trade.stop, `止损 ${f(s.trade.stop)}：风险 ${fd(dist)}`, 'stop')]
+    });
+  };
+  const entryQ = () => mc({
+    tag: '入场', text: `${s.completion} 点已在区域内形成。书中把哪种入场方式排在第一位？`,
+    options: shuf([opt('shapiro', "Shapiro 反复确认法：等你所用图表上的一整根K线走完，再行动"), opt('mkt', "价格一触及该水平就用市价单入场"), opt('382', "在 .382 回撤位挂限价单"), opt('1618', "等待 1.618 延伸位")]), answer: 'shapiro',
+    explain: () => "书中排名第一的是 Shapiro 的反复确认法：执行前先等你所用图表上的一整根K线走完（五分钟图表上就是五分钟）。这也是最简单的确认信号；在精确价位挂限价单，或用止损单入场，排名都在它之后。",
+    ref: '第16章 · 入场技巧'
+  });
+  const manageQ = () => mc({
+    tag: '管理', text: "T1 成交之后，止损应该怎么处理？",
+    options: shuf([opt('be', "移到保本位"), opt('stay', "在 T4 之前保持原位"), opt('t1', "移到 T1"), opt('wide', `向${beyond}放宽到下一个斐波那契位`)]), answer: 'be',
+    explain: () => `第一批离场后，把止损移到保本位（${f(s.trade.entry)}）：其余部分此时几乎没有风险。最后一部分可以沿着最近的摆动点追踪止损，或放在最新一段走势的 .786 回撤位之外，因为这些形态能抓住重大转折。有些交易者会在盈利等于风险（+1R）时就做第一次离场，而不是等到 T1。`,
+    ref: '第17章 · 仓位管理', teach: ladderTeach()
+  });
+  const extraQ = () => [signsQ, sizeQ, entryQ, manageQ][(s.seed >>> 3) % 4]();
+
+  /* ---------- descriptions used in ID feedback and outcome ---------- */
+  function describe() {
+    if (s.type === 'gartley' && s.meta.trap) return `形状像 222，但 B→C 只回撤了 A→B 的 ${r3(leg('B', 'C') / leg('A', 'B'))}，且只持续了 ${nb('B', 'C')} 根K线。222 要求 B→C 为 A→B 的 .382–.786，书中的相似图例还要求至少五根K线，所以这不是有效的 222。`;
+    switch (s.type) {
+      case 'abcd': return `三段摆动：A→B，回撤 ${r3(leg('B', 'C') / leg('A', 'B'))} 到 C，以及 C→D 为 A→B 的 ${r3(leg('C', 'D') / leg('A', 'B'))} 倍并在途中突破 B。D 并不是对更早推动浪的回撤，所以这是一个普通的 AB = CD（${patName}）。`;
+      case 'gartley': return `先有 X→A 推动浪，随后 A→B→C→D 回撤了 XA 的 ${r3(leg('A', 'D') / leg('X', 'A'))} 且未越过 X。B 位于 XA 的 ${r3(leg('A', 'B') / leg('X', 'A'))}，AB ≈ CD（${fd(leg('A', 'B'))} 对 ${fd(leg('C', 'D'))}）。这就是 222（${patName}）。`;
+      case 'butterfly': return `B 回撤了 XA 的 ${r3(leg('A', 'B') / leg('X', 'A'))}，C 反弹后，C→D 越过 X，到达 XA 的 ${r3(leg('A', 'D') / leg('X', 'A'))} 倍。D 收在 X 之外，正是蝴蝶形态与 222 的区别。`;
+      case 'reaction': return `从 X 到 1 的一次急冲（${nb('X', '1')} 根K线），随后一次干净的回撤到 A，回撤幅度为急冲的 ${r3(leg('1', 'A') / leg('X', '1'))}，其间没有摆动点（${patName}）。`;
+      case 'extension': return `X→1 之后，价格回到并穿过 X，在从 1 起算的 X→1 的 ${r3(leg('1', 'A') / leg('X', '1'))} 倍处反转（${patName}）。`;
+      case 'drives': return `三次推动，一次比一次更强：驱动2 = 回撤 A 的 ${r3(leg('A', '2') / leg('1', 'A'))} 倍，驱动3 = 回撤 C 的 ${r3(leg('C', '3') / leg('2', 'C'))} 倍，分别用了 ${nb('A', '2')} 根和 ${nb('C', '3')} 根K线（${patName}）。`;
+    }
+  }
+  const idQ = () => mc({
+    tag: '识别', text: '刚刚完成的是指南里的哪种形态？', options: IDS.map(([v, l]) => opt(v, l)),
+    answer: s.type === 'gartley' && s.meta.trap ? 'none' : s.type,
+    explain: () => describe(), ref: `${T.ch} · ${T.pdf}`, revealRoles: true,
+    teach: [{ k: 'roles' }]
+  });
+  const dirQ = () => {
+    const trap = s.type === 'gartley' && s.meta.trap;
+    return mc({
+      tag: '交易', text: '到达形态完成点时，应如何操作？', options: [opt('buy', '买入'), opt('sell', '卖出'), opt('none', '不交易')],
+      answer: trap ? 'none' : act,
+      explain: () => trap ? '该形态未通过 B→C 的规则，因此没有可交易的机会。放弃不符合规则的形态，才是正确的交易。' : `形态在${s.buy ? '下跌后的低点' : '上涨后的高点'}完成，所以应在此${Act}（${patName}${patNo ? '：在 ' + s.completion + ' ' + Act : ''}）。`,
+      ref: `${T.ch} · ${T.pdf}`
+    });
+  };
+
+  /* =================== PLAN mode =================== */
+  if (mode === 'plan') {
+    if (s.type === 'abcd') {
+      const AB = leg('A', 'B'), BC = leg('B', 'C'), bc = BC / AB, bnom = nearest(bc, STD);
+      const L1 = at('C', 1, AB), L127 = at('C', 1.272, AB), L1618 = at('C', 1.618, AB), L2 = at('C', 2, AB);
+      const nAB = nb('A', 'B'), nBC = nb('B', 'C');
+      steps.push({
+        title: '制定交易计划', cut: clamp(R.C.t + 2, R.C.t + 1, R.D.t - 2), labels: ['A', 'B', 'C'], view: [L2],
+        intro: `从 A 到 B ${into}了一段（${nAB} 根K线），随后回撤到 C。请测量这些摆动，并计划 D 点应在何处完成。`,
+        questions: [
+          mc({ tag: '测量', text: 'B→C 回撤了 A→B 的多少比例？', options: ratioOpts(STD), answer: bnom,
+            explain: () => `A→B = ${fd(AB)}，B→C = ${fd(BC)}，所以 BC ÷ AB = ${r3(bc)}，最接近 ${r3(bnom)}。.382、.50、.618、.786 都是有效值；强趋势市场通常只给出 .382，满 1.00 属于罕见的双${s.buy ? '顶' : '底'}，C 超过 A 就不是 AB=CD。${bnom <= 0.5 ? `像这样较浅的回撤（用了 ${nBC} 根K线）是 CD 将长于 AB 的线索。` : '.618 或 .786 的回撤通常会带来正常的、相等的 CD。'}提示：从 A 到 B 画斐波那契回撤，C 就落在该水平上。`,
+            ref: '第08章 · 回撤、线索', teach: [SEG('A', 'C', r3(bc))] }),
+          pq({ tag: '推算', text: '在图上点击或输入使 C→D 等于 A→B 的价格。', lo: L1, hi: L1, tol: tolOf(AB, 0.025),
+            alt: [{ p: L127, text: "延伸 1.272" }, { p: L1618, text: "延伸 1.618" }],
+            explain: () => `等长两段：D = C ${sg < 0 ? '−' : '+'} AB = ${f(R.C.p)} ${sg < 0 ? '−' : '+'} ${fd(AB)} = <b>${f(L1)}</b>（Lindsay 的捷径给出相同结果：D = B + C − A）。CD 与 AB 相等的情形只占约 40%；其余情况会延伸到 1.272（${f(L127)}）、1.618（${f(L1618)}）或 2.0 × AB（${f(L2)}）。无论哪种，D 都必须突破 ${f(R.B.p)} 处的 B：B 一旦被突破，就可以认为价格正奔向 D。趋势型斐波那契延伸工具（A、B、C）可以画出所有这些位置。`,
+            ref: '第08章 · 价格、D 必须突破 B', teach: [H(R.B.p, 'B：D 必须突破此处  ' + f(R.B.p), 'open'), H(L1, 'CD = AB  ' + f(L1), 'core'), H(L127, '1.272 AB  ' + f(L127)), H(L1618, '1.618 AB  ' + f(L1618)), H(L2, '2.0 AB  ' + f(L2))] }),
+          mc({ tag: '时间', text: `A→B 用了 ${nAB} 根K线。如果 C→D 在时间上与之相当，C→D 应该用多少根K线？`,
+            options: ratioOptsNum(uniqSorted([nAB, Math.round(nAB * 0.618), Math.round(nAB * 1.618), nAB * 2])), answer: nAB,
+            explain: () => `每一段通常需要 5 到 8 根K线，AB 与 CD 的K线数量往往相同：此处为 ${nAB} 根。如果 CD 超过 8 根K线，则指向 1.272 或更远的延伸，所以随着走势发展要继续数K线。`, ref: '第08章 · 时间' })
+        ]
+      });
+      const ext = s.meta.extended;
+      const cut2 = ext ? (firstCross(R.C.t, L1, sg) ?? R.D.t - 1) : R.D.t;
+      const cdBars = s.bars.filter(b => b.t > R.C.t && b.t <= cut2);
+      const wide = cdBars.length ? Math.max(...cdBars.map(b => b.h - b.l)) : 0;
+      const avgR = avgRange(R.A.t, R.C.t);
+      const decide = mc({ tag: '决策', text: "价格已经到达 CD = AB。现在该怎么办？",
+        options: shuf([opt('enter', `在此${Act}：AB = CD 已经完成`), opt('wait', "预计 C→D 将延伸到 1.272、1.618 或 2.0 × AB"), opt('fade', `在此${s.buy ? '卖出' : '买入'}：趋势仍在延续`), opt('fail', "站到另一边：形态已经失败")]),
+        answer: ext ? 'wait' : 'enter',
+        explain: () => ext ? `C→D 到达此处时有一根 ${fd(wide)} 高的K线，约为形态中此前平均K线幅度的 ${(wide / avgR).toFixed(1)} 倍${s.meta.shallow ? `，且之前只是一次较浅的 ${r3(bc)} 回撤，用了 ${nBC} 根K线` : ''}。C 之后出现跳空或特别宽大的K线、CD 只用几根K线就走完全程、以及缓慢而浅的 BC，都是 CD 将延伸的线索，所以应预期价格走向 1.272（${f(L127)}）、1.618（${f(L1618)}）或 2.0 × AB（${f(L2)}），而不是在此${Act}。` : `C→D 用 ${nb('C', 'D')} 根K线到达 AB = CD，没有跳空或异常宽大的K线，之前是一次 ${r3(bc)} 的回撤，所以这是标准的${patName}入场：在 D 点${Act}，止损设在 1.272 延伸位（${f(L127)}）之外，因为 CD 若延伸就会走到那里。`,
+        ref: '第08章 · 价格、线索', teach: [H(L1, 'AB = CD', 'core'), H(L127, '1.272 AB  ' + f(L127)), H(L1618, '1.618 AB  ' + f(L1618)), H(L2, '2.0 AB  ' + f(L2))] });
+      if (ext) {
+        steps.push({ title: "价格到达 AB=CD", cut: cut2, labels: ['A', 'B', 'C'], view: [L2], intro: "价格刚刚上升到 AB=CD 水平。", questions: [decide] });
+        const kk = leg('C', 'D') / AB;
+        steps.push({ title: 'D 点形成', cut: R.D.t + 1, labels: ['A', 'B', 'C', 'D'], view: [L2],
+          intro: `C→D 继续延伸，用了 ${nb('C', 'D')} 根K线，最终停在 A→B 的 ${r3(kk)} 倍处。`, questions: [targetQ(), extraQ()] });
+      } else {
+        steps.push({ title: "价格到达 AB=CD", cut: cut2, labels: ['A', 'B', 'C', 'D'], view: [L2], intro: "价格已经到达 AB=CD 水平。", questions: [decide, targetQ(), extraQ()] });
+      }
+    }
+
+    if (s.type === 'gartley') {
+      const XA = leg('X', 'A'), AB = leg('A', 'B'), BC = leg('B', 'C'), bc = BC / AB, trap = s.meta.trap;
+      const abcd = at('C', 1, AB);
+      const xa = k => at('A', k, XA);
+      const rNear = nearest(leg('A', 'D') / XA, [0.5, 0.618, 0.707, 0.786]);
+      const bnom = nearest(bc, STD);
+      const recipK = bnom > 0.7 ? 1.272 : bnom > 0.55 ? 1.618 : bnom > 0.45 ? 2.0 : 2.618;
+      const recip = at('C', recipK, BC);
+      const nAB = nb('A', 'B');
+      const fail127 = at('A', 1.272, XA), fail1618 = at('A', 1.618, XA);
+      const q1 = mc({ tag: '测量', text: 'B→C 回撤了 A→B 的多少比例？', options: ratioOpts(STD).concat([opt('under', "低于 .382")]),
+        answer: bc < 0.35 ? 'under' : bnom,
+        explain: () => trap ? `A→B = ${fd(AB)}，B→C = ${fd(BC)}：BC ÷ AB = ${r3(bc)}，低于 .382 的下限，且只用了 ${nb('B', 'C')} 根K线。222 要求 B→C 为 A→B 的 .382–.786，书中的相似图例还要求这段摆动至少五根K线。` : `A→B = ${fd(AB)}，B→C = ${fd(BC)}：BC ÷ AB = ${r3(bc)}，最接近 ${r3(bnom)}。B→C 可以回撤 A→B 的 .382 到 .786 之间任何位置，强趋势市场中偏浅。它同时在内部确定了 AB=CD：${r3(bnom)} 的倒数表明 CD ≈ ${recipK === 2 ? '2.0' : recipK === 2.618 ? '2.618' : recipK === 1.272 ? '1.272' : '1.618'} × BC。`,
+        ref: '第09章 · BC · 附录二', teach: [SEG('A', 'C', r3(bc))] });
+      const q3 = mc({ tag: '风险', text: "什么情况会使这个 222 失效？", options: shuf([opt('x', `价格${brk} X（${f(R.X.p)}）`), opt('786', `价格${brk} XA 的 .786 位`), opt('c', "价格越过 C 点"), opt('bar', "任何一根K线收在 D 之外")]), answer: 'x',
+        explain: () => `D 或 B 越过 X，或 C 越过 A，都会使 222 失效，所以止损就放在 X ${beyond}一点。如果价格穿过 X，222 就失败了，可能正在形成蝴蝶形态，下一个目标位在 1.272 × XA（${f(fail127)}）和 1.618 × XA（${f(fail1618)}）。在到达 X 之前，越过 .786 还不算失败。如果 X 对你的资金管理来说太远，就使用固定金额，或者放弃。`,
+        ref: '第09章 · 失效条件、止损与目标', teach: [H(R.X.p, 'X：失效线  ' + f(R.X.p), 'stop'), H(fail127, '1.272 XA  ' + f(fail127)), H(fail1618, '1.618 XA  ' + f(fail1618))] });
+      const qs = [q1];
+      if (trap) {
+        qs.push(mc({ tag: '验证', text: '这个形态符合加特利 222 的条件吗？', options: shuf([opt('yes', "是的:等待D在XA的 .618/.786"), opt('no', "没有:B→C太浅,太短"), opt('xa', "没有:X→A太 "), opt('786', "是的,但只有0.786的XA")]), answer: 'no',
+          explain: () => `书中“如何判断不是 222”的图例说明了同样的道理：B→C 应回撤 A→B 的 .382 到 .786，并持续至少五根K线。这里它在 ${nb('B', 'C')} 根K线内回撤了 ${r3(bc)}。一个无法从 B ${s.buy ? '反弹' : '下跌'}到合理位置的市场，是在告诉你更深的走势正在展开。`, ref: '第09章 · 如何判断不是 222' }));
+      } else {
+        const zlo = Math.min(abcd, xa(rNear)), zhi = Math.max(abcd, xa(rNear));
+        qs.push(pq({ tag: '推算', text: "在图上点击或输入 D 应该完成的价格：AB = CD 与 XA 回撤相吻合的位置。", lo: zlo, hi: zhi, tol: tolOf(XA, 0.02),
+          explain: () => `D 的推算位：<br>• AB = CD：${f(abcd)}<br>• .618 × XA：${f(xa(0.618))}<br>• .786 × XA：${f(xa(0.786))}<br>• ${recipK} × BC：${f(recip)}${rNear === 0.5 || rNear === 0.707 ? `<br>• ${r3(rNear)} × XA：${f(xa(rNear))}` : ''}<br>此处 AB = CD 落在 XA 的 ${r3(rNear)} 位。D 最常在 XA 的 .786 完成，.618 是另一个常见位置；强趋势中会出现 .382 或 .50，.707 介于两者之间。从 A 到 D 的走势中必须存在 AB = CD。`,
+          ref: '第09章 · D 点落在何处', teach: [Z(zlo, zhi, 'D 区域'), H(abcd, 'AB = CD  ' + f(abcd), 'core'), H(xa(0.618), '.618 XA  ' + f(xa(0.618)), rNear === 0.618 ? 'core' : 'level'), H(xa(0.786), '.786 XA  ' + f(xa(0.786)), rNear === 0.786 ? 'core' : 'level')].concat(rNear === 0.5 || rNear === 0.707 ? [H(xa(rNear), r3(rNear) + ' XA  ' + f(xa(rNear)), 'core')] : []) }));
+        if (s.meta.longAB) qs.push(mc({ tag: '时间', text: `A→B 用了 ${nAB} 根K线。较长的 AB 段对 D 点意味着什么？`,
+          options: shuf([opt('deep', "预计 D 更深，到达 XA 的 .786 或更远"), opt('shallow', "预计 D 较浅，接近 .382 或 .50"), opt('none', "没有影响：在 222 中K线数量并不重要"), opt('void', "222 已经失效")]), answer: 'deep',
+          explain: () => `AB 段超过大约 8 到 10 根K线，说明修正会更深，指向 .786 或更远。这一段用了 ${nAB} 根K线，所以 .786（${f(xa(0.786))}）比 .618（${f(xa(0.618))}）更可取，并且要尊重 X。A 点附近的十字星或镊子形态是推动浪力竭的另一个早期信号。`,
+          ref: '第09章 · 解读 AB 段', teach: [H(xa(0.786), '.786 XA  ' + f(xa(0.786)), 'core'), H(xa(0.618), '.618 XA  ' + f(xa(0.618)))] }));
+        else qs.push(mc({ tag: '规则', text: "什么情况会使这个 222 失效？",
+          options: shuf([opt('ca', `C 越过 A（${f(R.A.p)}）`), opt('786', "D 在 XA 的 .786 完成"), opt('382', "回撤 A→B 的 .382"), opt('minor', `X 只是一个次要摆动点，而不是重要的${s.buy ? '低点' : '高点'}`)]), answer: 'ca',
+          explain: () => "D 或 B 越过 X，或 C 越过 A，222 就失效。其余三项都在允许范围内：.786 是 D 最常见的位置，.382 的 BC 是范围中较浅的一端，X 也可以是更大趋势内部的一个摆动点，这使 222 成为顺着趋势的入场。",
+          ref: '第09章 · 失效条件', teach: [H(R.A.p, 'A：C 不能越过此处  ' + f(R.A.p), 'open')] }));
+      }
+      qs.push(q3);
+      steps.push({ title: '制定交易计划', cut: clamp(R.C.t + 2, R.C.t + 1, R.D.t - 2), labels: ['X', 'A', 'B', 'C'], view: [fail1618],
+        intro: `从 X 到 A ${away}了一段（${nb('X', 'A')} 根K线），随后回撤到 B，再反弹到 C。如果一个${s.buy ? '看涨' : '看跌'}的 222 正在形成，请制定计划。`, questions: qs });
+      const q5 = trap ? [mc({ tag: '决策', text: "现在应该怎么做？", options: shuf([opt('none', "不交易：该形态违反 B→C 规则"), opt('enter', `仍然在 D 点${Act}`), opt('fade', `在 D 点${s.buy ? '卖出' : '买入'}`), opt('786', `在 XA 的 .786 位${Act}`)]), answer: 'none',
+        explain: () => "B→C 无效，就没有可以测量的优势，风险也就无法界定。放弃才是这笔交易。下面的结果无论如何都是随机的。", ref: '第09章 · 如何判断不是 222' })]
+        : [targetQ(), extraQ()];
+      steps.push({ title: 'D 点形成', cut: R.D.t + 1, labels: ['X', 'A', 'B', 'C', 'D'], view: [fail1618], intro: trap ? 'D 点已经完成。' : `D 点完成于 XA 的 ${r3(leg('A', 'D') / XA)}。`, questions: q5 });
+    }
+
+    if (s.type === 'reaction') {
+      const X1 = leg('X', '1');
+      const lv = k => at('1', k, X1);
+      const thrust = s.meta.thrust;
+      const thr = thrust ? lv(0.3) : lv(0.5);
+      let cut1 = R['1'].t + 1;
+      for (let t = R['1'].t + 1; t <= R.A.t - 2; t++) { const b = s.bars.find(x => x.t === t); if ((s.buy ? b.l > thr : b.h < thr)) cut1 = t; else break; }
+      cut1 = clamp(cut1, R['1'].t + 1, R.A.t - 2);
+      const zLo = thrust ? lv(0.382) : lv(0.618), zHi = thrust ? lv(0.5) : lv(0.786);
+      const qs = [
+        pq({ tag: '推算', text: `在图上点击或输入一个价格，位于规则认为应在 A 点${Act}的区域内。`, lo: Math.min(zLo, zHi), hi: Math.max(zLo, zHi), tol: tolOf(X1, 0.015),
+          explain: () => thrust ? `X→1 只用了 ${nb('X', '1')} 根K线，是一次幅度达到 X 之前K线数倍的急冲。急冲达到正常K线幅度的三到五倍之后，A 点可能只回到 .382（${f(lv(0.382))}）或 .50（${f(lv(0.5))}），而且如果第一次反应停在 .382，随后一两次往往也是如此。通常的 .618–.786 区域（${f(lv(0.618))} 到 ${f(lv(0.786))}）适用于普通急冲。` : `反应位：.382（${f(lv(0.382))}）、.50（${f(lv(0.5))}）、.618（${f(lv(0.618))}）、.707（${f(lv(0.707))}）、.786（${f(lv(0.786))}）。${patName}在 .618–.786 入场；只有在比正常K线大三到五倍的爆发性急冲之后，才在 .382 或 .50 入场。如果一根宽大的K线冲向该位置，或者该区域对你的风险来说太宽，就等待 .786 或十字星、锤子线、镊子形态。`,
+          ref: '第10章 · 入场位、警示', teach: [Z(zLo, zHi, thrust ? '急冲之后：.382–.50' : '入场区域 .618–.786'), H(lv(0.382), '.382  ' + f(lv(0.382)), thrust ? 'core' : 'level'), H(lv(0.5), '.500  ' + f(lv(0.5)), thrust ? 'core' : 'level'), H(lv(0.618), '.618  ' + f(lv(0.618)), thrust ? 'level' : 'core'), H(lv(0.786), '.786  ' + f(lv(0.786)), thrust ? 'level' : 'core')] }),
+        mc({ tag: '规则', text: `下面哪一项会使它不符合${patName}？`, options: shuf([opt('swing', "1 到 A 之间形成一个摆动点"), opt('six', "回撤持续了 6 根K线"), opt('786', "回撤停在 .786"), opt('seven', "X→1 用了 7 根K线")]), answer: 'swing',
+          explain: () => "如果 1 到 A 之间形成了摆动点，那就是不同的结构，通常是 222。其余三项都在规则范围之内：X 到 A 需要 5 到 13 根K线（有时 21 根），A 在 .618–.786 是正常的入场区。", ref: '第10章 · 无摆动点、时间' })
+      ];
+      if (s.meta.openVar) qs.push(mc({ tag: '开盘价', text: "开盘价原则增加了什么信息？", options: shuf([opt('dir', `偏向${s.buy ? '在开盘价上方做多' : '在开盘价下方做空'}：开盘价往往靠近当天的${s.buy ? '低点' : '高点'}`), opt('fade', "逆着开盘价交易：价格会回归开盘价"), opt('close', "用昨天的收盘价代替开盘价"), opt('none', "没有什么：开盘价是随机的")]), answer: 'dir',
+        explain: () => `开盘价在全天波动范围的上端或下端 20% 内的情况超过 60%，所以应远离它交易：在上方做多，在下方做空。X 位于开盘价时，在 A 点${Act}${patName}正符合这一原则。不要理会昨天的收盘价。`, ref: '第15章 · 开盘价' }));
+      steps.push({ title: '规划入场', cut: cut1, labels: ['X', '1'], view: [at('1', 1.15, X1)], intro: `从 X 到 1 ${away}了一段急促的走势（${nb('X', '1')} 根K线）。价格现在正以单一一段回撤。${s.meta.openVar ? ' 虚线是当日开盘价。' : ''}`, questions: qs });
+      const K = nb('1', 'A'), N1 = nb('X', '1');
+      steps.push({ title: 'A 点形成', cut: R.A.t + 1, labels: ['X', '1', 'A'], intro: `回撤在 ${K} 根K线后于 A 点结束，为 X→1 的 ${r3(leg('1', 'A') / X1)}。`, questions: [
+        mc({ tag: '时间', text: `从 1 到 A 的回撤用了 ${K} 根K线。这对下一段摆动意味着什么？`, options: [opt('fast', "爆发性的走势"), opt('slow', "较为温和的走势"), opt('none', "K线数量说明不了什么"), opt('fail', "将突破 X 而失败")], answer: K <= 5 ? 'fast' : 'slow',
+          explain: () => `三到五根K线的短回撤往往引出爆发性的下一段摆动；超过 8 根K线的回撤，则引出较温和的一段。这一次用了 ${K} 根。也可以比较两段走势：X→1 用了 ${N1} 根K线，K线数量相同或呈斐波那契比例（上涨八根、下跌五根）时，价格与时间相互印证。`, ref: '第10章 · 时间' }),
+        targetQ(), extraQ()
+      ] });
+    }
+
+    if (s.type === 'extension') {
+      const X1 = leg('X', '1'), e127 = at('1', 1.272, X1), e1618 = at('1', 1.618, X1), e2 = at('1', 2, X1), e2618 = at('1', 2.618, X1);
+      const cut1 = clamp(firstCross(R['1'].t, R.X.p, sg) ?? R.A.t - 2, R['1'].t + 2, R.A.t - 2);
+      const qs = [
+        pq({ tag: '推算', text: "价格已经回到并穿过 X。点击图表或输入一个价格，指出规则预计价格最先在哪里反转。", lo: Math.min(e127, e1618), hi: Math.max(e127, e1618), tol: tolOf(X1, 0.015),
+          explain: () => `${patName}在从 1 起算的 X→1（${fd(X1)}）的 1.272 或 1.618 处反转：1.272 = ${f(e127)}，1.618 = ${f(e1618)}。在持续扩张的市场中可能走到 2.0（${f(e2)}）或 2.618（${f(e2618)}）；超过 2.618，形态失效。Pesavento 在瑞士交易时发现了 1.27 这一水平：他的止损总是恰好落在 1.27 × X→1，也就是 √1.618。`, ref: '第11章 · 完成位',
+          teach: [Z(e127, e1618, 'X→1 的 1.272–1.618'), H(R.X.p, 'X  ' + f(R.X.p), 'open'), H(e127, '1.272  ' + f(e127), 'core'), H(e1618, '1.618  ' + f(e1618), 'core'), H(e2, '2.0  ' + f(e2)), H(e2618, '2.618：越过即失效  ' + f(e2618), 'stop')] }),
+        mc({ tag: '规则', text: "如果价格在五根或更少的K线内到达 1.272 位，意味着什么？", options: shuf([opt('1618', "会进一步走向 1.618"), opt('rev', "会立刻在 1.272 反转"), opt('x', "会先回到 X"), opt('dbl', "会在 1.272 形成双重转折")]), answer: '1618',
+          explain: () => `速度决定幅度。五根或更少的K线就到达 1.272，通常意味着下一个是 1.618（${f(e1618)}），所以不要急于在第一个位置行动。`, ref: '第11章 · 速度' }),
+        mc({ tag: '风险', text: `你在 1.272 位${Act}。止损应放在哪里？`, options: shuf([opt('next', "刚好越过 1.618 位"), opt('x', `刚好在 X ${beyond}`), opt('bar', "入场K线的极端点"), opt('2618', "越过 2.618 位")]), answer: 'next',
+          explain: () => `止损放在下一个更远的水平之外：在 1.272 入场时就是 1.618（${f(e1618)}）。如果这对你的资金管理来说太远，就使用固定金额，并准备在 1.618 重新入场。在这个形态中 X 已经在价格身后，所以不能作为止损位；而 2.618 是整个形态失效的位置，对一次入场来说太宽。`, ref: '第11章 · 止损', teach: [H(e127, '1.272 入场  ' + f(e127), 'core'), H(e1618, '止损在 1.618 之外  ' + f(e1618), 'stop')] })
+      ];
+      steps.push({ title: '规划反转交易', cut: cut1, labels: ['X', '1'], view: [at('1', 2, X1)], intro: `从 X 到 1 ${away}了一段（${nb('X', '1')} 根K线），随后价格一路回到并穿过 X。${s.meta.openVar ? ' 虚线是当日开盘价（X）。' : ''}`, questions: qs });
+      const q4 = s.meta.openVar
+        ? mc({ tag: '开盘价', text: "A 点之后价格再次穿过开盘价，规则怎么说？", options: shuf([opt('with', `偏向${s.buy ? '在开盘价上方做多' : '在开盘价下方做空'}：趋势日会远离开盘价运行`), opt('fade', "逆着 A 点交易：回到开盘价"), opt('close', "用昨天的收盘价代替开盘价"), opt('wait', "等到下一个交易时段")]), answer: 'with',
+          explain: () => "开盘价位于当天波动范围的上半部或下半部，所以一旦价格回到它的另一侧，就顺着该方向交易。书中的大豆例子在 1.27 延伸位开盘，价格回到开盘价之上后就一路上涨。", ref: '第11章 · 第15章' })
+        : extraQ();
+      steps.push({ title: 'A 点形成', cut: R.A.t + 1, labels: ['X', '1', 'A'], view: [at('1', 2, leg('X', '1'))], intro: `A 点在 1 点之后 ${nb('1', 'A')} 根K线、X→1 的 ${r3(leg('1', 'A') / X1)} 倍处反转。`, questions: [targetQ(), q4] });
+    }
+
+    if (s.type === 'drives') {
+      const L1 = leg('1', 'A'), D2 = leg('A', '2'), L2 = leg('2', 'C'), e1 = D2 / L1, e1n = nearest(e1, [1.272, 1.618]);
+      const proj = at('C', e1n, L2), alt = at('C', e1n > 1.4 ? 1.272 : 1.618, L2);
+      const nA2 = nb('A', '2');
+      steps.push({ title: "计划驱动3", cut: clamp(R.C.t + 2, R.C.t + 1, R['3'].t - 2), labels: ['1', 'A', '2', 'C'], view: [at('C', 2, L2)],
+        intro: `到目前为止已有两次向${s.buy ? '下' : '上'}的推动（驱动1 和 2），回撤为 A 和 C。驱动3 即将开始。`, questions: [
+          mc({ tag: '测量', text: "驱动器2 (A→2) 测量了 1→A的反向乘法是多少?", options: ratioOpts([1, 1.272, 1.414, 1.618, 2]), answer: nearest(e1, [1, 1.272, 1.414, 1.618, 2]),
+            explain: () => `回撤 1→A = ${fd(L1)}，驱动 A→2 = ${fd(D2)}：${r3(e1)} 倍。驱动2 和驱动3 分别是回撤 A 和 C 的 1.272 或 1.618 倍扩张，按驱动对驱动来量度。超过 1.618，这组计数即告失效。`, ref: '第12章 · 价格对称', teach: [SEG('1', '2', r3(e1))] }),
+          pq({ tag: '推算', text: "如果驱动3 与驱动2 对称，它应该在哪里结束？", lo: proj, hi: proj, tol: tolOf(L2, 0.05), alt: [{ p: alt, text: "另一种扩张" }],
+            explain: () => `对称性是这个形态的关键。回撤 2→C = ${fd(L2)}；驱动2 是它的 ${r3(e1n)} 倍，所以驱动3 ≈ C ${sg < 0 ? '−' : '+'} ${r3(e1n)} × ${fd(L2)} = <b>${f(proj)}</b>。另一种扩张（${e1n > 1.4 ? '1.272' : '1.618'}）在 ${f(alt)}。驱动3 必须超过驱动2（${f(R['2'].p)}）。`,
+            ref: '第12章 · 价格对称', teach: [H(R['2'].p, '驱动3 必须超过驱动2', 'open'), H(proj, r3(e1n) + ' × C  ' + f(proj), 'core'), H(alt, (e1n > 1.4 ? '1.272' : '1.618') + ' × C  ' + f(alt))] }),
+          mc({ tag: '时间', text: `A→2 用了 ${nA2} 根K线。如果形态对称，C→3 应该用多少根K线？`, options: ratioOptsNum(uniqSorted([nA2, Math.round(nA2 * 1.618), Math.round(nA2 * 0.618), nA2 + 6])), answer: nA2,
+            explain: () => `A 到 2 与 C 到 3 所用的K线数量应大致相同：此处为 ${nA2} 根。斐波那契比例也算（5 根对 8 根是 .625），所以 ${Math.round(nA2 * 0.618)} 或 ${Math.round(nA2 * 1.618)} 根K线也不能排除。`, ref: '第12章 · 时间对称' })
+        ] });
+      steps.push({ title: "驱动3 完成", cut: R['3'].t + 1, labels: ['1', 'A', '2', 'C', '3'], view: [at('C', 2, L2)], intro: `驱动3 在 ${nb('C', '3')} 根K线后结束，为回撤 C 的 ${r3(leg('C', '3') / L2)} 倍。`, questions: [
+        mc({ tag: '规则', text: "下面哪一项会使三驱动计数失效？", options: shuf([opt('beat', "驱动3 没能超过驱动2"), opt('eq', "驱动2 和 3 的K线数量相等"), opt('618', "一次 .618 的回撤"), opt('127', "一次 1.272 的扩张")]), answer: 'beat',
+          explain: () => "驱动2 没能超过驱动1，或驱动3 没能超过驱动2，C 越过 A，扩张超过 1.618，以及驱动3 附近出现与趋势方向一致的巨大跳空（应等待更多确认），都会使它失效。时间相等、.618 回撤和 1.272 扩张正是它应有的样子。如果你必须硬凑数字，那它很可能不是这个形态。", ref: '第12章 · 失效条件' }),
+        targetQ(), extraQ()
+      ] });
+    }
+
+    if (s.type === 'butterfly') {
+      const XA = leg('X', 'A'), AB = leg('A', 'B'), rb = AB / XA, rbList = STD.concat([0.886]), rbn = nearest(rb, rbList);
+      const e127 = at('A', 1.272, XA), e1618 = at('A', 1.618, XA), e2 = at('A', 2, XA), e2618 = at('A', 2.618, XA);
+      const rot = (s.seed >>> 1) % 2;
+      const q3 = rot
+        ? mc({ tag: '风险', text: '什么情况会使蝴蝶形态失效？', options: shuf([opt('2618', "扩展到 XA 的 2.618 以上"), opt('x', `价格${brk} X`), opt('1618', "扩展到 XA 的 1.618 以上"), opt('c', "C 没有达到 A→B 的 .786")]), answer: '2618',
+          explain: () => `超过 2.618（${f(e2618)}），蝴蝶形态即告失效，趋势很可能继续。蝴蝶形态要求价格${brk} X，而 1.618 是 1.272 入场通常的最大风险位，并不是形态的终点：2.0 和 2.618 仍然是有效的完成位。`, ref: '第13章 · D、止损', teach: [H(e1618, '1.618 XA  ' + f(e1618)), H(e2618, '超过 2.618 即失效  ' + f(e2618), 'stop')] })
+        : mc({ tag: '风险', text: `如果你在 1.272 × XA 处${Act}，通常的最大风险止损应放在哪里？`, options: shuf([opt('1618', "刚好越过 1.618 × XA"), opt('x', `刚好在 X ${beyond}`), opt('2618', "越过 2.618 × XA"), opt('c', "越过 C 点")]), answer: '1618',
+          explain: () => `刚好越过 XA 的 1.618（${f(e1618)}），是 1.272 入场通常的最大风险位。如果这太远，就放弃、使用固定金额并准备在 1.618 重新入场，或者在转折之后等待 222 或回撤入场。X 已经在价格身后，而 2.618 是整个形态失效的位置。`, ref: '第13章 · 止损', teach: [H(e127, '1.272 入场  ' + f(e127), 'core'), H(e1618, '止损在 1.618 之外  ' + f(e1618), 'stop')] });
+      steps.push({ title: '制定交易计划', cut: clamp(R.C.t + 2, R.C.t + 1, R.D.t - 4), labels: ['X', 'A', 'B', 'C'], view: [e2],
+        intro: `从 X 到 A ${away}了一段，随后深幅回撤到 B 并反弹到 C。`, questions: [
+          mc({ tag: '测量', text: "B 追溯了XA的多少部分?", options: ratioOpts(rbList), answer: rbn,
+            explain: () => `X→A = ${fd(XA)}，A→B = ${fd(AB)}：为 XA 的 ${r3(rb)}，最接近 ${r3(rbn)}。B 通常在 XA 的 .618 或 .786，但 .382 和 .50 也有效，B 也可以比 .786 更深，只要不越过 X。${rbn >= 0.786 ? 'B 在 .786 或更深，是正在形成蝴蝶形态而不是 222 的线索。' : '较浅的 B 仍然可能以蝴蝶形态收尾：决定性的是 D 是否越过 X。'}`, ref: '第13章 · B', teach: [SEG('X', 'B', r3(rb))] }),
+          pq({ tag: '推算', text: "蝴蝶形态中 D 的第一个目标位在哪里？", lo: e127, hi: e127, tol: tolOf(XA, 0.02), alt: [{ p: e1618, text: "另一个常见位置：1.618" }],
+            explain: () => `D 必须越过 X 才算完成：先是 1.272 × XA（${f(e127)}），然后是 1.618（${f(e1618)}）、2.0（${f(e2)}）或 2.618（${f(e2618)}），全部从 A 起量度。从 C 起的急冲（长K线或跳空穿过 .618 和 .786）使 1.618 比 1.272 更有可能。`, ref: '第13章 · D',
+            teach: [H(R.X.p, 'X  ' + f(R.X.p), 'open'), H(e127, '1.272 XA  ' + f(e127), 'core'), H(e1618, '1.618 XA  ' + f(e1618), 'core'), H(e2, '2.0 XA  ' + f(e2)), H(e2618, '2.618 XA  ' + f(e2618))] }),
+          q3
+        ] });
+      const rot2 = s.seed % 2;
+      steps.push({ title: 'D 点形成', cut: R.D.t + 1, labels: ['X', 'A', 'B', 'C', 'D'], view: [e2], intro: `D 点完成于 XA 的 ${r3(leg('A', 'D') / XA)} 倍。`, questions: [rot2
+        ? mc({ tag: '规则', text: "蝴蝶形态通常在哪里完成？", options: shuf([opt('sig', "在重要的顶部和底部"), opt('mid', "在中段趋势之中"), opt('daily', "只在日线图上"), opt('range', "在平静的区间内")]), answer: 'sig', explain: () => "蝴蝶形态往往在重要的顶部和底部完成，通常同时出现在几个时间框架上。它是 Pesavento 第二喜爱的形态，仅次于 222，失败时通常会很快失败。", ref: '第13章' })
+        : mc({ tag: '规则', text: "从 A 到 D 的走势中必须存在什么？", options: shuf([opt('abcd', 'AB = CD'), opt('drives', "三次驱动"), opt('gap', "价格跳空"), opt('none', "没有任何摆动点")]), answer: 'abcd', explain: () => "A→D 的走势中必须存在 AB = CD，且 C 不能越过 A。在这张图上看 C→D：下跌、跳空、再下跌两段相似的腿。AB 与 CD 应有相近的斜率和K线数量；更陡的 CD 表明 D 将进一步越过 X。", ref: '第13章 · AB=CD、对称' }),
+        targetQ(), extraQ()] });
+    }
+  }
+
+  /* =================== SPOT mode =================== */
+  if (mode === 'spot') {
+    const qs = [idQ(), dirQ()];
+    const trap = s.type === 'gartley' && s.meta.trap;
+    const ratioQ = (text, val, list, expl, ref, teach) => mc({ tag: '测量', text, options: ratioOpts(list), answer: nearest(val, list), explain: () => expl, ref, teach });
+    const t4Q = what => mc({ tag: '目标', text: `对于${what}，最后一个目标 T4 是什么？`,
+      options: shuf([opt('ext', s.type === 'drives' ? '整段走势的 1.272 延伸' : 'AD 的 1.272 延伸，越过 A 点'), opt('a', s.type === 'drives' ? '回到驱动1的起点' : '回到 A 点'), opt('786', s.type === 'drives' ? '整段走势的 .786' : 'AD 的 .786'), opt('c', "回到 C 点")]), answer: 'ext',
+      explain: () => `${s.type === 'drives' ? '三驱动形态' : '蝴蝶形态'}往往标志着重要的转折，所以它的目标阶梯比其他形态走得更远：T1 .382、T2 .618、T3 .786，T4 是 1.272 延伸（${f(TG[3])}）。对于 AB=CD、222 以及反应和延伸形态，T4 是回到这段走势的起点。`,
+      ref: `${T.ch} · 目标`, teach: ladderTeach() });
+    if (s.type === 'abcd') {
+      const k = leg('C', 'D') / leg('A', 'B');
+      qs.push(ratioQ('以 A→B 为基准量度 C→D。C→D 约为 A→B 的多少倍？', k, [1, 1.272, 1.618, 2, 2.618], `A→B = ${fd(leg('A', 'B'))}，C→D = ${fd(leg('C', 'D'))}：${r3(k)} 倍。CD 与 AB 相等的情形只占约 40%；其余情况会延伸到 1.272、1.618、2.0 或更多。`, '第08章 · 价格', [{ k: 'roles' }]));
+      qs.push(mc({ tag: '规则', text: "如果 C 之后出现跳空，或者 C 点的K线大约是正常K线的两倍，你预期会怎样？", options: shuf([opt('ext', "CD 延伸到 1.272、1.618 或 2.0 × AB"), opt('short', "CD 走不到 AB 的长度"), opt('dbl', "在 C 点形成双顶或双底"), opt('same', "没有什么不同")]), answer: 'ext', explain: () => "这些都是 CD 将延伸的线索：CD 只用几根K线就走完全程、CD 持续超过 8 根K线，以及耗时很多根K线才形成的浅 BC。.618 或 .786 的回撤通常会带来正常的、等长的 CD。", ref: '第08章 · 线索' }));
+    }
+    if (s.type === 'gartley') {
+      if (trap) {
+        const bc = leg('B', 'C') / leg('A', 'B');
+        qs.push(mc({ tag: '测量', text: 'B→C 回撤了 A→B 的多少比例？', options: [opt('under', "低于 .382")].concat(ratioOpts([0.382, 0.5, 0.618, 0.786])), answer: 'under', explain: () => `B→C = ${fd(leg('B', 'C'))}，A→B = ${fd(leg('A', 'B'))}：${r3(bc)}，低于 .382 的下限，且只持续了 ${nb('B', 'C')} 根K线。`, ref: '第09章 · BC', teach: [{ k: 'roles' }, SEG('A', 'C', r3(bc))] }));
+        qs.push(mc({ tag: '规则', text: "怎样才算有效的 222？", options: shuf([opt('bc', "B→C 回撤 A→B 的 .382 到 .786，并持续五根或更多K线"), opt('steep', "更陡峭的 X→A"), opt('beyond', "D 完成在 X 之外"), opt('gap', "D 点出现跳空")]), answer: 'bc', explain: () => "B→C 需要回撤 A→B 的 .382 到 .786，并且按书中的图例至少持续五根K线。D 越过 X 会使它变成蝴蝶形态或失败，D 点的跳空是警示信号。", ref: '第09章 · 如何判断不是 222' }));
+      } else {
+        const rr = leg('A', 'D') / leg('X', 'A');
+        qs.push(ratioQ('量度 D 回撤了 X→A 的多少。', rr, [0.382, 0.5, 0.618, 0.707, 0.786, 0.886], `X→A = ${fd(leg('X', 'A'))}，A→D = ${fd(leg('A', 'D'))}：${r3(rr)}。D 最常在 XA 的 .786 完成，.618 是另一个常见位置，强趋势中则是 .382 或 .50。`, '第09章 · D 点落在何处', [{ k: 'roles' }, SEG('X', 'D', r3(rr))]));
+        qs.push(mc({ tag: '风险', text: `如果入场后价格${brk} X，这意味着什么？`, options: shuf([opt('bfly', "222 已经失败；蝴蝶形态可能在 1.272 或 1.618 × XA 处形成"), opt('dbl', `在 X 处形成双${s.buy ? '底' : '顶'}：加仓`), opt('rev', "必须立刻平仓反手"), opt('range', "开始区间震荡")]), answer: 'bfly', explain: () => `D 越过 X 使 222 失效，因此在 X ${beyond}一点的止损被触发。走势往往会继续到蝴蝶形态的位置：${f(at('A', 1.272, leg('X', 'A')))}（1.272 XA）或 ${f(at('A', 1.618, leg('X', 'A')))}（1.618 XA）。只有 D 恰好落在 X 才算有效的双${s.buy ? '底' : '顶'}。`, ref: '第09章 · 失效条件 · 第13章' }));
+      }
+    }
+    if (s.type === 'reaction') {
+      const rr = leg('1', 'A') / leg('X', '1'), K = nb('1', 'A');
+      qs.push(ratioQ('A 回撤了 X→1 的多少比例？', rr, STD, `X→1 = ${fd(leg('X', '1'))}，1→A = ${fd(leg('1', 'A'))}：${r3(rr)}。${patName}在 .618–.786 入场；只有在比正常K线幅度大三到五倍的急冲之后才用 .382–.50。`, '第10章 · 入场位', [{ k: 'roles' }, SEG('X', 'A', r3(rr))]));
+      qs.push(mc({ tag: '时间', text: `回撤用了 ${K} 根K线。这对下一段摆动意味着什么？`, options: [opt('fast', "爆发性的走势"), opt('slow', "较为温和的走势"), opt('none', "K线数量说明不了什么"), opt('fail', "将突破 X 而失败")], answer: K <= 5 ? 'fast' : 'slow', explain: () => `三到五根K线 → 爆发性；超过八根 → 较温和。这一次用了 ${K} 根。`, ref: '第10章 · 时间' }));
+    }
+    if (s.type === 'extension') {
+      const e = leg('1', 'A') / leg('X', '1');
+      qs.push(ratioQ('从 1 起算，A 点延伸到 X→1 的多少倍？', e, [1, 1.272, 1.618, 2, 2.618], `X→1 = ${fd(leg('X', '1'))}，1→A = ${fd(leg('1', 'A'))}：${r3(e)} 倍。${patName}先在 1.272 或 1.618 反转，在持续扩张的市场中则在 2.0 或 2.618 反转。`, '第11章 · 完成位', [{ k: 'roles' }, SEG('X', 'A', r3(e))]));
+      qs.push(mc({ tag: '规则', text: "延伸形态在哪个水平失效？", options: shuf([opt('2618', 'X→1 的 2.618'), opt('1618', 'X→1 的 1.618'), opt('2', 'X→1 的 2.0'), opt('x', "X 点本身")]), answer: '2618', explain: () => `超过 2.618，形态失效，趋势很可能继续。1.272、1.618、2.0 和 2.618 都是有效的完成位；止损放在比你入场位更远的下一个水平之外。`, ref: '第11章 · 完成位、止损' }));
+    }
+    if (s.type === 'drives') {
+      const e2 = leg('C', '3') / leg('2', 'C');
+      qs.push(ratioQ('驱动3（C→3）是回撤 2→C 的多少倍？', e2, [1, 1.272, 1.414, 1.618, 2], `回撤 2→C = ${fd(leg('2', 'C'))}，驱动 C→3 = ${fd(leg('C', '3'))}：${r3(e2)} 倍。驱动是 1.272 或 1.618 的扩张；超过 1.618，这组计数即告失效。`, '第12章 · 价格对称', [{ k: 'roles' }, SEG('2', '3', r3(e2))]));
+      qs.push(mc({ tag: '风险', text: "如果三驱动形态失败，会发生什么？", options: shuf([opt('cont', "趋势方向很可能强势延续"), opt('range', "横向区间震荡"), opt('fourth', "出现同样大小的第四次驱动"), opt('retest', "立刻回测驱动1")]), answer: 'cont', explain: () => "书中该部分以这样的警告结尾：三驱动形态一旦失败，往往会出现强势延续。", ref: '第12章 · 谨慎提示' }));
+      qs.push(t4Q('三驱动形态交易'));
+    }
+    if (s.type === 'butterfly') {
+      const e = leg('A', 'D') / leg('X', 'A');
+      qs.push(ratioQ('从 A 起算，D 延伸到 XA 的多少倍？', e, [1, 1.272, 1.618, 2, 2.618], `X→A = ${fd(leg('X', 'A'))}，A→D = ${fd(leg('A', 'D'))}：${r3(e)} 倍。蝴蝶形态的 D 先在 1.272，其次是 1.618、2.0 或 2.618 × XA。`, '第13章 · D', [{ k: 'roles' }, SEG('X', 'D', r3(e))]));
+      qs.push(mc({ tag: '风险', text: '什么情况会使蝴蝶形态失效？', options: shuf([opt('2618', "扩展到 XA 的 2.618 以上"), opt('x', `价格${brk} X`), opt('1618', "扩展到 XA 的 1.618 以上"), opt('c', "C 没有达到 A→B 的 .786")]), answer: '2618', explain: () => `超过 2.618，蝴蝶形态失效，很可能出现强势延续。需要价格${brk} X，而 1.618 是 1.272 入场通常的最大风险止损位，并不是形态的终点。`, ref: '第13章 · D、止损' }));
+      qs.push(t4Q('蝴蝶形态交易'));
+    }
+    steps.push({ title: '识别形态', cut: R[s.completion].t + 1, labels: [], intro: `这张 ${s.mk.tf} 图表上的某处刚刚完成了一个形态。找出它，用工具测量，然后回答。`, questions: qs, spot: true });
+  }
+
+  /* =================== outcome =================== */
+  steps.push({ title: '模拟结果', cut: last, labels: Object.keys(R), final: true, questions: [], view: [s.trade.stop, s.trade.entry].concat(TG) });
+  return { steps, describe: describe() };
+}
+
+if (typeof module !== 'undefined') module.exports = { buildRound, fmtNum, STD };
+/* =====================================================================
+   APP: chart, drawing tools, question flow, reveal, stats
+   ===================================================================== */
+const VW = 960, VH = 540, PL = 10, PR = 82, PT = 14, PB = 30;
+const svg = document.getElementById('chart');
+const G = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+};
+const ALLTYPES = Object.keys(TYPES);
+const SHORT = { abcd: 'AB=CD', gartley: '222', reaction: '反应', extension: '延伸', drives: '三驱动', butterfly: '蝴蝶' };
+const LV = { easy: '简单', normal: '普通', hard: '困难' };
+const settings = Object.assign({ mode: 'mixed', level: 'normal', market: 'NQ', types: ALLTYPES.slice() }, store.get('fibTrainer.settings', {}));
+settings.types = settings.types.filter(t => ALLTYPES.includes(t)); if (!settings.types.length) settings.types = ALLTYPES.slice();
+const blankStats = () => ({ rounds: 0, q: 0, ok: 0, close: 0, pts: 0, max: 0, streak: 0, best: 0, wins: 0, trades: 0, byType: {}, byTag: {} });
+let stats = Object.assign(blankStats(), store.get('fibTrainer.stats', {}));
+
+const S = {
+  s: null, round: null, mode: 'plan', step: 0, q: 0, cut: 0, view: null,
+  answers: [], drawings: [], pending: [], tool: 'cursor', magnet: true, hover: null,
+  teach: [], overlay: false, rolesRevealed: false, pick: false, sel: null, animating: false, nextId: 1, reviewQ: null
+};
+
+/* ---------- scales ---------- */
+const plotW = () => VW - PL - PR, plotH = () => VH - PT - PB;
+const X = t => PL + (t - S.view.tmin) / (S.view.tmax - S.view.tmin) * plotW();
+const Y = p => PT + (S.view.pmax - p) / (S.view.pmax - S.view.pmin) * plotH();
+const invX = x => S.view.tmin + (x - PL) / plotW() * (S.view.tmax - S.view.tmin);
+const invY = y => S.view.pmax - (y - PT) / plotH() * (S.view.pmax - S.view.pmin);
+const f = p => fmtNum(p, S.s.mk.dec);
+const qtick = p => Math.round(p / S.s.tick) * S.s.tick;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function niceStep(span, target) { const raw = span / target, mag = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / mag; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag; }
+
+/* every price a step can ask about or draw: its explicit far level, answer zones and teach lines */
+function stepLevels(st) {
+  const out = (st && st.view) ? st.view.slice() : [];
+  (st ? st.questions : []).forEach(q => {
+    if (q.kind === 'price') { out.push(q.lo, q.hi); (q.alt || []).forEach(a => out.push(a.p)); }
+    (q.teach || []).forEach(it => { if (it.k === 'h') out.push(it.p); if (it.k === 'zone') out.push(it.lo, it.hi); });
+  });
+  return out.filter(isFinite);
+}
+function computeView(cut, st) {
+  const vis = S.s.bars.filter(b => b.t <= cut);
+  const extra = stepLevels(st);
+  let lo = Math.min(...vis.map(b => b.l), ...extra), hi = Math.max(...vis.map(b => b.h), ...extra);
+  const span = hi - lo || S.s.tick * 10;
+  S.view = { tmin: -1, tmax: S.s.bars[S.s.bars.length - 1].t + 2, pmin: lo - span * 0.22, pmax: hi + span * 0.18 };
+}
+
+/* ---------- chart render ---------- */
+function renderAll() { renderGrid(); renderSession(); renderCandles(); renderOverlay(); renderTeach(); renderLabels(); renderDrawings(); renderDyn(); }
+
+function renderGrid() {
+  const r = G('cliprect'); r.setAttribute('x', PL); r.setAttribute('y', PT); r.setAttribute('width', plotW()); r.setAttribute('height', plotH());
+  const st = niceStep(S.view.pmax - S.view.pmin, 7);
+  let h = `<rect x="${PL}" y="${PT}" width="${plotW()}" height="${plotH()}" fill="none" stroke="var(--rule)"/>`;
+  for (let v = Math.ceil(S.view.pmin / st) * st; v <= S.view.pmax; v += st) {
+    h += `<line class="gl" x1="${PL}" x2="${VW - PR}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${VW - PR + 6}" y="${Y(v) + 4}">${f(v)}</text>`;
+  }
+  const last = S.s.bars[S.s.bars.length - 1].t;
+  for (let t = 0; t <= last; t += 5) {
+    h += `<line class="gl" x1="${X(t)}" x2="${X(t)}" y1="${PT}" y2="${VH - PB}"/><text class="ax" x="${X(t)}" y="${VH - PB + 16}" text-anchor="middle">${t}</text>`;
+  }
+  h += `<text class="ax" x="${PL}" y="${VH - 4}">K线序号</text>`;
+  G('g-grid').innerHTML = h;
+}
+function renderSession() {
+  const s = S.s; let h = '';
+  if (s.sessionT !== null && S.cut >= s.sessionT) {
+    const x = X(s.sessionT - 0.5), op = s.bars.find(b => b.t === s.sessionT).o;
+    h += `<line class="sess" x1="${x}" x2="${x}" y1="${PT}" y2="${VH - PB}"/><text class="sess-t" x="${x + 5}" y="${PT + 12}">新交易时段</text>`;
+    h += `<line class="sess" x1="${x}" x2="${VW - PR}" y1="${Y(op)}" y2="${Y(op)}"/><text class="sess-t" x="${x - 5}" y="${Y(op) + 4}" text-anchor="end">open ${f(op)}</text>`;
+  }
+  G('g-sess').innerHTML = h;
+}
+function renderCandles() {
+  const bw = Math.max(2, (X(1) - X(0)) * 0.62);
+  let h = '';
+  for (const b of S.s.bars) {
+    if (b.t > S.cut) break;
+    const up = b.c >= b.o, x = X(b.t), y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c));
+    h += `<line class="${up ? 'wu' : 'wd'}" x1="${x}" x2="${x}" y1="${Y(b.h)}" y2="${Y(b.l)}"/><rect class="${up ? 'cu' : 'cd'}" x="${x - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(1.2, y2 - y1)}"/>`;
+  }
+  G('g-candles').innerHTML = h;
+  const lb = S.s.bars.find(b => b.t === S.cut);
+  G('g-axis-tags').innerHTML = lb ? `<g class="lasttag"><rect x="${VW - PR + 1}" y="${Y(lb.c) - 9}" width="${PR - 2}" height="18" rx="3"/><text x="${VW - PR + 6}" y="${Y(lb.c) + 4}">${f(lb.c)}</text></g>` : '';
+}
+function visibleRoles() {
+  const st = S.round.steps[S.step];
+  const list = (S.rolesRevealed || S.overlay) ? Object.keys(S.s.roles) : st.labels;
+  return list.filter(r => S.s.roles[r] && S.s.roles[r].t <= S.cut);
+}
+function isHighPivot(role) {
+  const i = S.s.piv.findIndex(p => p.role === role), p = S.s.piv[i], a = S.s.piv[i - 1], b = S.s.piv[i + 1];
+  if (a && b) return p.p > a.p; if (b) return p.p > b.p; return p.p > a.p;
+}
+function renderLabels() {
+  let h = '';
+  for (const role of visibleRoles()) {
+    const p = S.s.roles[role], hi = isHighPivot(role);
+    const cx = X(p.t), cy = Y(p.p) + (hi ? -17 : 17);
+    h += `<circle class="pv-c" cx="${cx}" cy="${cy}" r="10"/><text class="pv-t" x="${cx}" y="${cy + 4}" text-anchor="middle">${role}</text>`;
+  }
+  G('g-labels').innerHTML = h;
+}
+function hLine(p, text, cls, xFrom) {
+  const x1 = xFrom ?? PL, y = Y(p);
+  const left = cls === 'answer';
+  return `<line class="t-h ${cls}" x1="${x1}" x2="${VW - PR}" y1="${y}" y2="${y}"/>` + (text ? `<text class="t-ht ${cls}" x="${left ? x1 + 8 : VW - PR - 6}" y="${y - 5}" text-anchor="${left ? 'start' : 'end'}">${esc(text)}</text>` : '');
+}
+/* several horizontal levels at once, with right-hand labels nudged apart so they never overprint */
+function hLinesSvg(list, xFrom) {
+  const x1 = xFrom ?? PL;
+  const L = list.filter(it => isFinite(it.p)).map(it => Object.assign({}, it, { y: Y(it.p) }));
+  const right = L.filter(it => it.cls !== 'answer' && it.text).sort((a, b) => a.y - b.y);
+  let prev = -1e9;
+  right.forEach(it => { it.ty = Math.max(it.y - 5, prev + 13); prev = it.ty; });
+  const over = right.length ? right[right.length - 1].ty - (PT + plotH() - 4) : 0;
+  if (over > 0) { let next = 1e9; for (let i = right.length - 1; i >= 0; i--) { right[i].ty = Math.min(right[i].ty - over, next - 13); next = right[i].ty; } }
+  return L.map(it => {
+    const left = it.cls === 'answer';
+    const ty = left ? it.y - 5 : (it.ty ?? it.y - 5);
+    return `<line class="t-h ${it.cls}" x1="${x1}" x2="${VW - PR}" y1="${it.y}" y2="${it.y}"/>` + (it.text ? `<text class="t-ht ${it.cls}" x="${left ? x1 + 8 : VW - PR - 6}" y="${ty}" text-anchor="${left ? 'start' : 'end'}">${esc(it.text)}</text>` : '');
+  }).join('');
+}
+function segSvg(a, b, text, cls) {
+  const x1 = X(a.t), y1 = Y(a.p), x2 = X(b.t), y2 = Y(b.p);
+  let ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, rad = ang * Math.PI / 180, ox = Math.sin(rad) * 8, oy = -Math.cos(rad) * 8;
+  return `<line class="${cls || 't-seg'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>` + (text ? `<text class="t-segt" x="${mx + ox}" y="${my + oy}" text-anchor="middle" transform="rotate(${ang.toFixed(1)} ${mx + ox} ${my + oy})">${esc(text)}</text>` : '');
+}
+function teachSvg(items) {
+  let under = '', over = '';
+  for (const it of items) {
+    if (it.k === 'zone') under += `<rect class="t-zone" x="${PL}" width="${plotW()}" y="${Y(it.hi)}" height="${Math.max(2, Y(it.lo) - Y(it.hi))}"/>` + (it.text ? `<text class="t-zt" x="${PL + 8}" y="${Y(it.hi) - 5}">${esc(it.text.toUpperCase())}</text>` : '');
+    if (it.k === 'seg') over += segSvg(it.a, it.b, it.text);
+  }
+  over += hLinesSvg(items.filter(it => it.k === 'h').map(it => ({ p: it.p, text: it.text, cls: it.cls || 'level' })));
+  return [under, over];
+}
+function renderTeach() {
+  const items = S.reviewQ ? (S.reviewQ.teach || []).concat(S.reviewQ.answerLine ? [S.reviewQ.answerLine] : []) : S.teach;
+  const [u, o] = teachSvg(items || []);
+  G('g-teach-under').innerHTML = u; G('g-teach').innerHTML = o;
+}
+function patternSegs() {
+  const s = S.s, R = s.roles, L = (a, b) => Math.abs(R[b].p - R[a].p);
+  const order = { abcd: ['A', 'B', 'C', 'D'], gartley: ['X', 'A', 'B', 'C', 'D'], butterfly: ['X', 'A', 'B', 'C', 'D'], reaction: ['X', '1', 'A'], extension: ['X', '1', 'A'], drives: ['1', 'A', '2', 'C', '3'] }[s.type];
+  const segs = [];
+  for (let i = 0; i + 2 < order.length; i++) {
+    const a = order[i], b = order[i + 1], c = order[i + 2];
+    segs.push({ a: R[a], b: R[c], text: r3(L(b, c) / L(a, b)) });
+  }
+  if (s.type === 'gartley' || s.type === 'butterfly') segs.push({ a: R.X, b: R.D, text: 'AD ' + r3(L('A', 'D') / L('X', 'A')) });
+  return { order, segs };
+}
+function renderOverlay() {
+  if (!S.overlay) { G('g-overlay').innerHTML = ''; return; }
+  const s = S.s, { order, segs } = patternSegs();
+  let h = `<polyline class="ov-leg" points="${order.map(r => X(s.roles[r].t) + ',' + Y(s.roles[r].p)).join(' ')}"/>`;
+  segs.forEach(sg => { h += segSvg(sg.a, sg.b, sg.text); });
+  const xc = X(s.roles[s.completion].t);
+  h += hLinesSvg([{ p: s.trade.entry, text: '入场 ' + f(s.trade.entry), cls: 'open' }, { p: s.trade.stop, text: '止损 ' + f(s.trade.stop), cls: 'stop' }]
+    .concat(s.trade.targets.map((p, i) => ({ p, text: `T${i + 1} ${s.trade.labels[i]}  ${f(p)}`, cls: 'target' }))), xc);
+  G('g-overlay').innerHTML = h;
+}
+
+/* ---------- drawings ---------- */
+const NPTS = { fib: 2, ext: 3, xabcd: 5, trend: 2, hline: 1, measure: 2 };
+const FIBR = [0, 0.382, 0.5, 0.618, 0.707, 0.786, 0.886, 1, 1.272, 1.618, 2, 2.618];
+const CORE = new Set([0.618, 0.786, 1, 1.272, 1.618]);
+function drawingSvg(d, preview) {
+  const P = d.pts, right = VW - PR;
+  let h = '';
+  const lbl = (x, y, t, anchor) => `<text class="d-t" x="${x}" y="${y}" text-anchor="${anchor || 'end'}">${esc(t)}</text>`;
+  if (d.type === 'fib' && P.length >= 2) {
+    const [a, b] = P, x0 = Math.min(X(a.t), X(b.t));
+    h += `<line class="d-dash" x1="${X(a.t)}" y1="${Y(a.p)}" x2="${X(b.t)}" y2="${Y(b.p)}"/>`;
+    FIBR.forEach(r => { const p = b.p + (a.p - b.p) * r; h += `<line class="d-lvl${CORE.has(r) ? ' core' : ''}" x1="${x0}" x2="${right}" y1="${Y(p)}" y2="${Y(p)}"/>` + lbl(right - 4, Y(p) - 3, `${r === 0 ? '0' : r === 1 ? '1' : r3(r)}  ${f(p)}`); });
+  } else if (d.type === 'ext' && P.length >= 2) {
+    h += `<polyline class="d-dash" points="${P.map(p => X(p.t) + ',' + Y(p.p)).join(' ')}"/>`;
+    if (P.length >= 3) {
+      const [a, b, c] = P;
+      [0.618, 1, 1.272, 1.618, 2].forEach(k => { const p = c.p + k * (b.p - a.p); h += `<line class="d-lvl${k !== 0.618 ? ' core' : ''}" x1="${X(c.t)}" x2="${right}" y1="${Y(p)}" y2="${Y(p)}"/>` + lbl(right - 4, Y(p) - 3, `${k === 1 ? 'AB=CD' : r3(k) + ' AB'}  ${f(p)}`); });
+    }
+  } else if (d.type === 'xabcd') {
+    const names = ['X', 'A', 'B', 'C', 'D'];
+    if (P.length >= 2) h += `<polyline class="d-line" points="${P.map(p => X(p.t) + ',' + Y(p.p)).join(' ')}"/>`;
+    for (let i = 2; i < P.length; i++) {
+      const r = Math.abs(P[i].p - P[i - 1].p) / Math.abs(P[i - 1].p - P[i - 2].p || 1e-9);
+      h += `<line class="d-dash" x1="${X(P[i - 2].t)}" y1="${Y(P[i - 2].p)}" x2="${X(P[i].t)}" y2="${Y(P[i].p)}"/>` + lbl((X(P[i - 2].t) + X(P[i].t)) / 2, (Y(P[i - 2].p) + Y(P[i].p)) / 2 - 4, r3(r), 'middle');
+    }
+    if (P.length === 5) { const r = Math.abs(P[4].p - P[1].p) / Math.abs(P[1].p - P[0].p); h += `<line class="d-dash" x1="${X(P[0].t)}" y1="${Y(P[0].p)}" x2="${X(P[4].t)}" y2="${Y(P[4].p)}"/>` + lbl((X(P[0].t) + X(P[4].t)) / 2, (Y(P[0].p) + Y(P[4].p)) / 2 + 13, 'AD ' + r3(r), 'middle'); }
+    P.forEach((p, i) => { h += `<circle class="d-pt" cx="${X(p.t)}" cy="${Y(p.p)}" r="3"/>` + lbl(X(p.t) + 7, Y(p.p) - 6, names[i], 'start'); });
+  } else if (d.type === 'trend' && P.length >= 2) {
+    h += `<line class="d-line" x1="${X(P[0].t)}" y1="${Y(P[0].p)}" x2="${X(P[1].t)}" y2="${Y(P[1].p)}"/>`;
+  } else if (d.type === 'hline' && P.length >= 1) {
+    h += `<line class="d-line" x1="${PL}" x2="${right}" y1="${Y(P[0].p)}" y2="${Y(P[0].p)}"/>` + lbl(right - 4, Y(P[0].p) - 4, f(P[0].p));
+  } else if (d.type === 'measure' && P.length >= 2) {
+    const [a, b] = P, dp = b.p - a.p, dt = Math.round(b.t - a.t);
+    const x = Math.min(X(a.t), X(b.t)), y = Math.min(Y(a.p), Y(b.p));
+    h += `<rect class="d-fill" x="${x}" y="${y}" width="${Math.abs(X(b.t) - X(a.t))}" height="${Math.abs(Y(b.p) - Y(a.p))}"/><line class="d-dash" x1="${X(a.t)}" y1="${Y(a.p)}" x2="${X(b.t)}" y2="${Y(b.p)}"/>`;
+    h += lbl(X(b.t) + 6, Y(b.p) + (dp > 0 ? -8 : 16), `${dp >= 0 ? '+' : '−'}${f(Math.abs(dp))} (${(dp / a.p * 100).toFixed(2)}%) · ${Math.abs(dt)} 根K线`, 'start');
+  }
+  if (!preview) P.forEach(p => { h += `<circle class="d-pt" cx="${X(p.t)}" cy="${Y(p.p)}" r="2.5"/>`; });
+  return h;
+}
+function renderDrawings() {
+  G('g-draw').innerHTML = S.drawings.map(d => `<g class="dg" data-id="${d.id}">${drawingSvg(d)}</g>`).join('');
+  svg.classList.toggle('erasing', S.tool === 'erase');
+}
+function renderDyn() {
+  let h = '';
+  const hv = S.hover;
+  if (hv && S.view) {
+    const x = X(hv.t), y = Y(hv.p);
+    if (x >= PL && x <= VW - PR && y >= PT && y <= VH - PB) {
+      h += `<line class="xh" x1="${x}" x2="${x}" y1="${PT}" y2="${VH - PB}"/><line class="xh" x1="${PL}" x2="${VW - PR}" y1="${y}" y2="${y}"/>`;
+      h += `<g class="xtag"><rect x="${VW - PR + 1}" y="${y - 9}" width="${PR - 2}" height="18" rx="3"/><text x="${VW - PR + 6}" y="${y + 4}">${f(hv.p)}</text></g>`;
+      h += `<g class="xtag"><rect x="${x - 18}" y="${VH - PB + 2}" width="36" height="17" rx="3"/><text x="${x}" y="${VH - PB + 14}" text-anchor="middle">${Math.round(hv.t)}</text></g>`;
+      if (S.pick) h += `<line class="pickline" x1="${PL}" x2="${VW - PR}" y1="${y}" y2="${y}"/><text class="pick-t" x="${PL + 8}" y="${y - 6}">点击作答 ${f(hv.p)}</text>`;
+      if (S.pending.length && NPTS[S.tool]) h += drawingSvg({ type: S.tool, pts: S.pending.concat([hv]) }, true);
+    }
+  }
+  G('g-dyn').innerHTML = h;
+}
+
+/* ---------- pointer ---------- */
+function dataPt(e, snap) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const sp = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let t = invX(sp.x), p = invY(sp.y);
+  if (snap && S.magnet) {
+    const tb = Math.max(0, Math.min(S.cut, Math.round(t)));
+    const b = S.s.bars.find(x => x.t === tb);
+    if (b) { t = tb; const cands = [b.h, b.l, b.o, b.c]; p = cands.reduce((m, v) => Math.abs(v - p) < Math.abs(m - p) ? v : m, cands[0]); return { t, p }; }
+  }
+  return { t: snap ? Math.round(t) : t, p: qtick(p) };
+}
+svg.addEventListener('pointermove', e => { if (!S.view) return; S.hover = dataPt(e, !!NPTS[S.tool] && !S.pick); renderDyn(); });
+svg.addEventListener('pointerleave', () => { S.hover = null; renderDyn(); });
+svg.addEventListener('pointerdown', e => {
+  if (!S.view || S.animating) return;
+  if (S.pick) { const p = dataPt(e, false).p; setPriceAnswer(p); S.pick = false; syncPick(); renderDyn(); e.preventDefault(); return; }
+  if (S.tool === 'erase') { const g = e.target.closest('[data-id]'); if (g) { S.drawings = S.drawings.filter(d => String(d.id) !== g.dataset.id); renderDrawings(); } return; }
+  const n = NPTS[S.tool]; if (!n) return;
+  e.preventDefault();
+  S.pending.push(dataPt(e, true));
+  if (S.pending.length >= n) { S.drawings.push({ id: S.nextId++, type: S.tool, pts: S.pending.slice(0, n) }); S.pending = []; renderDrawings(); }
+  renderDyn(); updateHint();
+});
+const HINTS = {
+  cursor: '选择工具测量波段。磁吸会将选点对齐到 K 线高低点。',
+  fib: '斐波那契回撤：点击一段摆动的起点，再点击它的终点。各水平位按第二次点击读取（0 = 终点，1 = 起点）。',
+  ext: '斐波那契延伸：依次点击 A、B、C。推算 C ± 0.618、1（AB = CD）、1.272 和 1.618 × AB。',
+  xabcd: 'XABCD：依次点击 X、A、B、C、D。每条虚线显示最新一段与前一段的比值；AD/XA 最后出现。',
+  trend: '趋势线：点击两个点。', hline: '水平线：点击一次。',
+  measure: '测量：点击两个点，查看价差和 K 线根数。',
+  erase: '橡皮擦：点击标注即可删除。'
+};
+function updateHint() {
+  const n = NPTS[S.tool];
+  G('hint').textContent = S.pick ? '在图上点击你想作为答案的价格（Esc 取消）。' : (HINTS[S.tool] + (n && S.pending.length ? `  (${S.pending.length}/${n} 已放置，Esc 取消)` : ''));
+}
+function setTool(t) {
+  S.tool = t; S.pending = []; S.pick = false; syncPick();
+  document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  svg.classList.toggle('drawing', !!NPTS[t] || t === 'erase');
+  renderDrawings(); renderDyn(); updateHint();
+}
+document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+G('undo').addEventListener('click', () => { if (S.pending.length) S.pending.pop(); else S.drawings.pop(); renderDrawings(); renderDyn(); updateHint(); });
+G('clear').addEventListener('click', () => { S.drawings = []; S.pending = []; renderDrawings(); renderDyn(); });
+G('magnet').addEventListener('click', () => { S.magnet = !S.magnet; G('magnet').setAttribute('aria-pressed', String(S.magnet)); });
+
+/* ---------- rounds ---------- */
+function newRound() {
+  const r = Math.random;
+  const type = settings.types[Math.floor(r() * settings.types.length)];
+  S.mode = settings.mode === 'mixed' ? (r() < 0.6 ? 'plan' : 'spot') : settings.mode;
+  const seed = 1 + Math.floor(r() * 2e9);
+  S.s = buildScenario(type, { seed, level: settings.level, market: settings.market });
+  S.round = buildRound(S.s, S.mode);
+  S.step = 0; S.q = 0; S.answers = []; S.drawings = []; S.pending = []; S.teach = []; S.overlay = false; S.rolesRevealed = false; S.pick = false; S.sel = null; S.reviewQ = null;
+  S.cut = S.round.steps[0].cut;
+  computeView(S.cut, S.round.steps[0]);
+  G('meta').textContent = `${S.s.mk.name} · ${S.s.mk.tf} · ${settings.level} · 图表 #${seed}`;
+  renderAll(); renderPanel(); updateHint();
+}
+const curStep = () => S.round.steps[S.step];
+const curQ = () => curStep().questions[S.q];
+
+function gradePrice(q, val) {
+  const d = val < q.lo ? q.lo - val : val > q.hi ? val - q.hi : 0;
+  if (d <= q.tol) return { v: 'ok', d };
+  if (q.alt && q.alt.some(a => Math.abs(val - a.p) <= q.tol)) return { v: 'close', d, alt: q.alt.find(a => Math.abs(val - a.p) <= q.tol) };
+  if (d <= 3 * q.tol) return { v: 'close', d };
+  return { v: 'no', d };
+}
+function submit() {
+  const q = curQ(); if (!q || q.result || S.animating) return;
+  let res;
+  if (q.kind === 'mc') {
+    if (S.sel === null) return;
+    res = { v: S.sel === q.answer ? 'ok' : 'no', user: S.sel };
+  } else {
+    const val = parseFloat(G('pinput').value); if (!isFinite(val)) return;
+    const g = gradePrice(q, val); res = { v: g.v, user: val, d: g.d, alt: g.alt };
+    q.answerLine = { k: 'h', p: val, text: '你的答案 ' + f(val), cls: 'answer' };
+  }
+  res.pts = res.v === 'ok' ? q.pts : res.v === 'close' ? Math.round(q.pts / 2) : 0;
+  q.result = res;
+  S.answers.push({ q, res, type: S.s.type });
+  // stats
+  stats.q++; if (res.v === 'ok') stats.ok++; if (res.v === 'close') stats.close++;
+  stats.pts += res.pts; stats.max += q.pts;
+  stats.streak = res.v === 'ok' ? stats.streak + 1 : 0; stats.best = Math.max(stats.best, stats.streak);
+  const bt = stats.byType[S.s.type] || (stats.byType[S.s.type] = { q: 0, ok: 0 }); bt.q++; if (res.v === 'ok') bt.ok++;
+  const bg = stats.byTag[q.tag] || (stats.byTag[q.tag] = { q: 0, ok: 0 }); bg.q++; if (res.v === 'ok') bg.ok++;
+  store.set('fibTrainer.stats', stats);
+  if (q.revealRoles) S.rolesRevealed = true;
+  S.teach = (q.teach || []).filter(t => t.k !== 'roles').concat(q.answerLine ? [q.answerLine] : []);
+  if ((q.teach || []).some(t => t.k === 'roles')) S.rolesRevealed = true;
+  S.pick = false; S.reviewQ = null;
+  renderTeach(); renderLabels(); renderPanel(); renderStats(); updateHint();
+}
+function advance() {
+  const st = curStep();
+  S.reviewQ = null;
+  if (S.q < st.questions.length - 1) { S.q++; S.sel = null; S.teach = []; renderTeach(); renderPanel(); return; }
+  if (S.step < S.round.steps.length - 1) {
+    S.step++; S.q = 0; S.sel = null; S.teach = [];
+    const target = curStep().cut;
+    if (curStep().final) { S.rolesRevealed = true; finishRound(); }
+    revealTo(target, () => { if (curStep().final) S.overlay = true; renderAll(); renderPanel(); });
+    renderPanel();
+  }
+}
+function revealTo(target, done) {
+  computeView(target, curStep());
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || target - S.cut <= 1) { S.cut = target; renderAll(); done && done(); return; }
+  S.animating = true; renderAll();
+  const tick = () => { S.cut++; renderGrid(); renderSession(); renderCandles(); renderLabels(); renderTeach(); renderDrawings(); if (S.cut < target) setTimeout(tick, 55); else { S.animating = false; done && done(); renderPanel(); } };
+  setTimeout(tick, 55);
+}
+/* the guide's plan: four equal parts, one per target; stop to breakeven once T1 fills */
+function tradeResult(s) {
+  const t = s.trade, comp = s.roles[s.completion], risk = Math.abs(t.entry - t.stop) || s.tick;
+  const after = s.bars.filter(b => b.t > comp.t);
+  const parts = t.targets.map((p, i) => ({ i, p, state: 'open', r: 0 }));
+  let stop = t.stop, be = false, stopT = null, best = t.entry;
+  for (const b of after) {
+    const adv = s.buy ? b.l : b.h, fav = s.buy ? b.h : b.l;
+    if (s.buy ? adv <= stop : adv >= stop) { parts.filter(x => x.state === 'open').forEach(x => { x.state = be ? 'scratch' : 'stopped'; x.r = be ? 0 : -1; }); stopT = b.t; break; }
+    best = s.buy ? Math.max(best, fav) : Math.min(best, fav);
+    parts.forEach(x => { if (x.state === 'open' && (s.buy ? fav >= x.p : fav <= x.p)) { x.state = 'hit'; x.r = Math.abs(x.p - t.entry) / risk; } });
+    if (!be && parts[0].state === 'hit') { be = true; stop = t.entry; }
+  }
+  const hit = parts.filter(x => x.state === 'hit').length;
+  const open = parts.filter(x => x.state === 'open').length;
+  const r = parts.reduce((a, x) => a + x.r, 0) / parts.length;
+  return { parts, hit, open, r, be, stopped: stopT !== null, best, risk };
+}
+function finishRound() {
+  const s = S.s, trap = s.type === 'gartley' && s.meta.trap;
+  stats.rounds++;
+  if (!trap) { stats.trades++; if (s.success) stats.wins++; stats.netR = (stats.netR || 0) + tradeResult(s).r; }
+  store.set('fibTrainer.stats', stats); renderStats();
+}
+
+/* ---------- panel ---------- */
+function setPriceAnswer(p) { const i = G('pinput'); if (i) { i.value = p.toFixed(S.s.mk.dec); i.focus(); syncSubmit(); } }
+function syncPick() { const b = G('pickbtn'); if (b) b.setAttribute('aria-pressed', String(S.pick)); svg.classList.toggle('drawing', S.pick || !!NPTS[S.tool] || S.tool === 'erase'); }
+function syncSubmit() {
+  const b = G('submitbtn'); if (!b) return; const q = curQ();
+  b.disabled = q.kind === 'mc' ? S.sel === null : !isFinite(parseFloat(G('pinput').value));
+}
+function answerText(q, v) {
+  if (q.kind === 'price') return q.lo === q.hi ? f(q.lo) : `${f(q.lo)} – ${f(q.hi)}`;
+  const o = q.options.find(o => o.v === v); return o ? o.label : String(v);
+}
+function feedbackHtml(q) {
+  const r = q.result; if (!r) return '';
+  const head = r.v === 'ok' ? '正确' : r.v === 'close' ? '接近' : '答错了';
+  let detail = '';
+  if (q.kind === 'price') {
+    const pct = (r.d / Math.max(Math.abs(q.hi - q.lo), 1e-9));
+    detail = `<div class="ans">你的答案 ${f(r.user)} · 书中答案 ${answerText(q)}${r.d > 0 ? ` · 相差 ${f(r.d)}` : ' · 落在区域内'}${r.alt ? ` · 这相当于 ${r.alt.text}` : ''}</div>`;
+  } else detail = `<div class="ans">你的答案： ${esc(answerText(q, r.user))}${r.v !== 'ok' ? `<br>参考答案： ${esc(answerText(q, q.answer))}` : ''}</div>`;
+  return `<div class="fb ${r.v}"><div class="verdict">${head} · +${r.pts} 分</div>${detail}<div>${q.explain()}</div><div class="ref">${esc(q.ref || '')}${q.teach && q.teach.length ? ' · 图上已标出相关价位' : ''}</div></div>`;
+}
+function renderPanel() {
+  const P = G('panel'), st = curStep(), nSteps = S.round.steps.length;
+  if (S.animating) { P.innerHTML = `<div class="stephead"><span class="stepno">${st.final ? '正在模拟交易' : 'Step ' + (S.step + 1) + ' of ' + nSteps}</span></div><h2>${st.final ? '正在展示结果…' : '正在显示后续 K 线…'}</h2><p class="intro">K 线播放结束后继续答题。</p>`; return; }
+  if (st.final) { renderSummary(); return; }
+  let h = `<div class="stephead"><span class="stepno">第 ${S.step + 1} / ${nSteps} 步 · ${S.mode === 'plan' ? '制定交易计划' : '识别形态'}</span><span class="pill tag">${LV[settings.level] || settings.level}</span></div>`;
+  h += `<h2>${esc(st.title)}</h2><p class="intro">${st.intro}</p>`;
+  const answered = st.questions.slice(0, S.q).filter(q => q.result);
+  if (answered.length) h += `<ul class="done">${answered.map((q, i) => `<li><span class="pill ${q.result.v}">${q.result.v === 'ok' ? '✓' : q.result.v === 'close' ? '~' : '✗'}</span><button type="button" data-review="${i}">${esc(q.text)}</button></li>`).join('')}</ul>`;
+  const q = curQ();
+  if (q) {
+    h += `<div class="qcard"><div class="qhead"><span class="pill tag">${esc(q.tag)}</span><span class="stepno">第 ${S.q + 1} / ${st.questions.length} 题 · ${q.pts} 分</span></div><p class="qtext">${esc(q.text)}</p>`;
+    if (q.kind === 'mc') {
+      h += `<div class="opts">${q.options.map((o, i) => {
+        let cls = '';
+        if (q.result) { if (o.v === q.answer) cls = ' right'; else if (o.v === q.result.user) cls = ' wrong'; }
+        return `<button type="button" class="opt${cls}" data-v="${esc(o.v)}" aria-pressed="${!q.result && S.sel === o.v}" ${q.result ? 'disabled' : ''}><span class="n">${i + 1}</span><span>${esc(o.label)}</span></button>`;
+      }).join('')}</div>`;
+    } else {
+      h += `<div class="priceRow"><input id="pinput" type="number" step="${S.s.tick}" inputmode="decimal" aria-label="答案价格" placeholder="价格" ${q.result ? `disabled value="${q.result.user.toFixed(S.s.mk.dec)}"` : ''}><button type="button" class="btn pick" id="pickbtn" aria-pressed="${S.pick}" ${q.result ? 'disabled' : ''}>在图上选价</button></div>`;
+    }
+    if (!q.result) h += `<div class="qactions"><button type="button" class="btn primary" id="submitbtn" disabled>检查答案 <span style="opacity:.6;font-family:var(--font-mono);font-size:11px">↵</span></button></div>`;
+    h += feedbackHtml(q);
+    if (q.result) {
+      const lastQ = S.q === st.questions.length - 1, nextFinal = S.round.steps[S.step + 1] && S.round.steps[S.step + 1].final;
+      h += `<div class="next"><button type="button" class="btn primary" id="nextbtn" ${S.animating ? 'disabled' : ''}>${!lastQ ? '下一题' : nextFinal ? '继续播放，查看结果' : '继续显示后续 K 线'} <span style="opacity:.6;font-family:var(--font-mono);font-size:11px">↵</span></button></div>`;
+    }
+    h += '</div>';
+  }
+  P.innerHTML = h;
+  P.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => { if (curQ().result) return; S.sel = curQ().options.find(o => String(o.v) === b.dataset.v).v; P.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', String(x === b))); syncSubmit(); }));
+  const pi = G('pinput'); if (pi) pi.addEventListener('input', syncSubmit);
+  const pb = G('pickbtn'); if (pb) pb.addEventListener('click', () => { S.pick = !S.pick; if (S.pick) { S.tool !== 'cursor' && setTool('cursor'); } syncPick(); updateHint(); });
+  const sb = G('submitbtn'); if (sb) sb.addEventListener('click', submit);
+  const nb = G('nextbtn'); if (nb) nb.addEventListener('click', advance);
+  P.querySelectorAll('[data-review]').forEach(b => b.addEventListener('click', () => { const qq = answered[+b.dataset.review]; S.reviewQ = qq; renderTeach(); showReview(qq); }));
+  syncSubmit();
+}
+function showReview(q) {
+  const P = G('panel');
+  let box = G('reviewbox');
+  if (!box) { box = document.createElement('div'); box.id = 'reviewbox'; box.style.marginTop = '10px'; P.appendChild(box); }
+  box.innerHTML = `<div class="qcard"><div class="qhead"><span class="pill tag">回顾 · ${esc(q.tag)}</span><button type="button" class="btn" id="closereview">关闭</button></div><p class="qtext">${esc(q.text)}</p>${feedbackHtml(q)}</div>`;
+  G('closereview').addEventListener('click', () => { S.reviewQ = null; renderTeach(); box.remove(); });
+}
+function outcomeText() {
+  const s = S.s, trap = s.type === 'gartley' && s.meta.trap;
+  const away = s.buy ? '上涨了' : '下跌了';
+  const res = tradeResult(s), tg = s.trade.targets;
+  const fr = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + ' R';
+  let body, label;
+  const why = {
+    gartley: `价格${s.buy ? '跌破' : '突破'} X，使 222 失效，并继续走向 1.272 或 1.618 × XA 的蝴蝶形态位置。`,
+    butterfly: `价格穿过止损位，越过 ${s.meta.next} × XA。蝴蝶形态仍可能在更远处完成（只有越过 2.618 才失效），但这次入场的风险在下一个水平处就已结束。`,
+    abcd: 'C→D 继续延伸，越过了止损所在的下一个斐波那契位。C 之后的跳空或宽大K线、缓慢而浅的 BC、或超过 8 根K线的 CD，都是需要留意的线索。',
+    reaction: '回撤没能守住，价格重新穿过 X。这正是 X 之外的止损所界定的风险。',
+    extension: `价格越过了下一个更远的水平（X→1 的 ${s.meta.next}），预期的反转始终没有出现。`,
+    drives: '三驱动形态失败了，正如书中警告的那样，随后出现了强势延续。'
+  }[s.type];
+  if (trap) { label = '放弃'; body = `这不是有效的 222，所以正确的做法是放弃。价格${s.success ? '碰巧还是' + (s.buy ? '上涨' : '下跌') + '了' : '继续运行'}。由于没有有效的 B→C，两个方向都没有可量度的优势。`; }
+  else if (!res.stopped) {
+    label = res.hit === 4 ? '四个目标全部到达' : `到达 T1–T${res.hit}`;
+    body = `价格从 ${s.completion} ${away}，${res.hit === 4 ? '穿过全部四个目标' : `穿过 T${res.hit}（${f(tg[res.hit - 1])}）并到达 ${f(res.best)}`}，始终没有触及止损。T1 之后止损已移到保本位${res.open ? `，所以最后的 ${res.open === 1 ? '四分之一' : res.open + ' 个四分之一'}仓位会沿着最新摆动点无风险地追踪止损` : ''}。`;
+  } else if (res.hit) {
+    label = `T1 到达，其余在保本位出场`;
+    body = `价格到达 T1（${f(tg[0])}），第一个四分之一仓位已离场。止损随后移到保本位，所以走势反转时其余仓位平保离场。${why} 这正是保本规则的用途。`;
+  } else { label = '止损出场'; body = why; }
+  return { trap, rm: res.r, res, body, label, fr, cls: trap ? 'pass' : res.r > 0.001 ? 'win' : res.r < -0.001 ? 'loss' : 'pass' };
+}
+function renderSummary() {
+  const s = S.s, T = TYPES[s.type], trap = s.type === 'gartley' && s.meta.trap, P = G('panel');
+  const got = S.answers.reduce((a, x) => a + x.res.pts, 0), max = S.answers.reduce((a, x) => a + x.q.pts, 0);
+  const o = outcomeText();
+  const name = trap ? '无有效形态（失败的 222）' : `${T.name}${{ abcd: s.buy ? ' · 形态 2' : ' · 形态 1', gartley: s.buy ? ' · 形态 3' : ' · 形态 4', reaction: s.buy ? ' · 形态 5' : ' · 形态 6', extension: s.buy ? ' · 形态 7' : ' · 形态 8', drives: s.buy ? ' · 形态 10' : ' · 形态 9', butterfly: '' }[s.type]}`;
+  let h = `<div class="stephead"><span class="stepno">本轮完成 · ${S.mode === 'plan' ? '制定交易计划' : '识别形态'}</span><span class="pill tag">${LV[settings.level] || settings.level}</span></div>`;
+  h += `<h2>${esc(name)}</h2><p class="intro">${S.round.describe}</p>`;
+  h += `<div class="result ${o.cls}"><b class="big">${o.label}${o.trap ? '' : ` · ${o.fr(o.rm)}`}</b>${o.body}</div>`;
+  if (!trap) {
+    const st = { hit: '✓ 已成交', open: '未平仓', stopped: '止损', scratch: '保本' };
+    h += `<div class="tradegrid"><div><div class="k">${s.buy ? '买入' : '卖出'}（${s.completion} 点）</div><div class="v">${f(s.trade.entry)}</div></div><div><div class="k">止损</div><div class="v">${f(s.trade.stop)}</div><div class="sub">风险 ${f(o.res.risk)}</div></div>`;
+    h += o.res.parts.map((x, i) => `<div class="tg ${x.state}"><div class="k">T${i + 1} · ${esc(s.trade.labels[i])}</div><div class="v">${f(x.p)}</div><div class="sub">${st[x.state]}${x.state === 'hit' ? ' · +' + x.r.toFixed(1) + ' R' : ''}</div></div>`).join('') + '</div>';
+    h += `<p class="note" style="margin-top:0">按四等份计分，每个目标一份，T1 成交后止损移到保本位。未平仓的部分按零计。</p>`;
+  }
+  h += `<div class="summary"><h3>答题回顾</h3><div class="scoreline">${got} / ${max} 分</div><ul class="done">${S.answers.map((a, i) => `<li><span class="pill ${a.res.v}">${a.res.v === 'ok' ? '✓' : a.res.v === 'close' ? '~' : '✗'}</span><button type="button" data-rev="${i}">${esc(a.q.text)}</button></li>`).join('')}</ul></div>`;
+  h += `<div class="qactions" style="justify-content:space-between;margin-top:8px"><button type="button" class="btn" id="ovbtn">${S.overlay ? '隐藏' : '显示'}书中标注</button><button type="button" class="btn primary" id="again">新图表 <span style="opacity:.6;font-family:var(--font-mono);font-size:11px">↵</span></button></div>`;
+  h += `<p class="note">结果是按每种形态的固定概率随机抽取的，所以它展示的是盈利或失败大致是什么样子，而不是预测。学习指南涵盖了这里引用的每条规则（${T.ch}）。</p>`;
+  P.innerHTML = h;
+  G('again').addEventListener('click', newRound);
+  G('ovbtn').addEventListener('click', () => { S.overlay = !S.overlay; renderOverlay(); renderLabels(); renderSummary(); });
+  P.querySelectorAll('[data-rev]').forEach(b => b.addEventListener('click', () => { const qq = S.answers[+b.dataset.rev].q; S.reviewQ = qq; renderTeach(); showReview(qq); }));
+}
+
+/* ---------- stats & settings UI ---------- */
+function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
+function renderStats() {
+  const acc = stats.q ? Math.round((stats.ok + 0.5 * stats.close) / stats.q * 100) + '%' : '—';
+  G('statchips').innerHTML = [['轮数', stats.rounds], ['正确率', acc], ['连续正确', stats.streak], ['最佳纪录', stats.best], ['积分', stats.pts]].map(([k, v]) => `<div class="statchip"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const row = (name, o) => `<tr><td>${esc(name)}</td><td class="n">${o ? o.q : 0}</td><td class="n">${o ? pct(o.ok, o.q) : '—'}</td><td><div class="bar"><i style="width:${o && o.q ? Math.round(o.ok / o.q * 100) : 0}%"></i></div></td></tr>`;
+  const tags = ['测量', '推算', '时间', '风险', '目标', '管理', '规则', '决策', '入场', '信号', '仓位', '识别', '交易', '验证', '开盘价'];
+  G('stattables').innerHTML = `<table><thead><tr><th>形态</th><th class="n">题数</th><th class="n">正确率</th><th></th></tr></thead><tbody>${ALLTYPES.map(t => row(TYPES[t].name, stats.byType[t])).join('')}</tbody></table>
+    <table><thead><tr><th>题型</th><th class="n">题数</th><th class="n">正确率</th><th></th></tr></thead><tbody>${tags.filter(t => stats.byTag[t]).map(t => row(t, stats.byTag[t])).join('') || '<tr><td colspan="4">答几道题之后，这里会显示统计。</td></tr>'}</tbody></table>
+    <table><tbody><tr><td>模拟交易笔数</td><td class="n">${stats.trades}</td></tr><tr><td>盈利笔数</td><td class="n">${stats.wins} (${pct(stats.wins, stats.trades)})</td></tr><tr><td>净结果（四批离场）</td><td class="n">${(stats.netR || 0) >= 0 ? '+' : '−'}${Math.abs(stats.netR || 0).toFixed(1)} R</td></tr><tr><td>积分</td><td class="n">${stats.pts} / ${stats.max}</td></tr></tbody></table>`;
+}
+function bindSeg(id, key) {
+  const el = G(id);
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === settings[key])));
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { settings[key] = b.dataset.v; store.set('fibTrainer.settings', settings); sync(); newRound(); }));
+  sync();
+}
+bindSeg('set-mode', 'mode'); bindSeg('set-level', 'level');
+G('set-market').value = settings.market;
+G('set-market').addEventListener('change', e => { settings.market = e.target.value; store.set('fibTrainer.settings', settings); newRound(); });
+const tc = G('set-types');
+tc.innerHTML = ALLTYPES.map(t => `<button type="button" class="pchip" data-t="${t}">${SHORT[t]}</button>`).join('');
+const syncTypes = () => tc.querySelectorAll('.pchip').forEach(b => b.setAttribute('aria-pressed', String(settings.types.includes(b.dataset.t))));
+tc.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t, on = settings.types.includes(t);
+  if (on && settings.types.length === 1) return;
+  settings.types = on ? settings.types.filter(x => x !== t) : settings.types.concat([t]);
+  store.set('fibTrainer.settings', settings); syncTypes();
+}));
+syncTypes();
+G('newchart').addEventListener('click', newRound);
+G('resetstats').addEventListener('click', () => { stats = blankStats(); store.set('fibTrainer.stats', stats); renderStats(); });
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT');
+  if (e.key === 'Escape') { S.pending = []; S.pick = false; syncPick(); renderDyn(); updateHint(); return; }
+  if (e.key === 'Enter') {
+    if (curStep().final) { if (!typing) { e.preventDefault(); newRound(); } return; }
+    const q = curQ(); if (!q) return;
+    e.preventDefault();
+    if (q.result) { if (!S.animating) advance(); } else submit();
+    return;
+  }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const map = { v: 'cursor', f: 'fib', e: 'ext', x: 'xabcd', t: 'trend', h: 'hline', m: 'measure' };
+  const k = e.key.toLowerCase();
+  if (map[k]) { setTool(map[k]); return; }
+  if (k === 'z') { G('undo').click(); return; }
+  if (k === 'n') { newRound(); return; }
+  if (/^[1-9]$/.test(k)) {
+    const q = curQ(); if (!q || q.kind !== 'mc' || q.result) return;
+    const o = q.options[+k - 1]; if (!o) return;
+    S.sel = o.v; G('panel').querySelectorAll('.opt').forEach((b, i) => b.setAttribute('aria-pressed', String(i === +k - 1))); syncSubmit();
+  }
+});
+
+renderStats();
+newRound();
+</script>
+<style>
+
+.shot-active > :not(#shot-image-panel){display:none!important}
+#shot-image-panel{padding:12px}
+#shot-dialog{padding:16px;color:#14203a}
+#shot-pastebox{box-sizing:border-box;width:100%;min-height:78px;padding:10px;border:1px dashed #7e8ba1;border-radius:8px;font:inherit;resize:vertical}
+#shot-dialog[hidden],#shot-image-panel[hidden]{display:none!important}
+
+#shot-dialog .shot-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#shot-dialog button,#shot-dialog select{font:inherit;padding:6px 9px}
+#shot-canvas{display:block;width:100%;height:auto;touch-action:none;background:#eef2f8}
+#shot-explain{margin:12px 0;padding:12px;border:1px solid #d7dde7;border-radius:8px;background:#f5f7fc;font-size:14px}
+#shot-explain h3{margin:0 0 8px;font-size:16px}
+#shot-explain p{margin:7px 0}
+#shot-status{margin:8px 0;font-size:14px}
+</style>
+<section class="panel" id="shot-dialog" aria-labelledby="shot-title" hidden>
+ <div class="shot-bar"><strong id="shot-title">截图绘图</strong><button type="button" id="shot-close">返回练习</button></div>
+ <div class="shot-bar">
+  <label>上传截图 <input id="shot-file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"></label>
+  <button type="button" id="shot-paste">粘贴截图</button>
+ </div>
+ <textarea id="shot-pastebox" aria-label="右键粘贴截图" placeholder="先复制截图，再在这里右键 → 粘贴，或按 Ctrl+V"></textarea>
+ <div class="shot-bar">
+  <label>绘图模式 <select id="shot-mode"><option value="levels">关键价位线</option><option value="trend">趋势线</option><option value="retest">突破与回踩</option><option value="fib" selected>斐波那契回撤</option>
+  <optgroup label="谐波形态 · 截图点选投影">
+   <option value="abcd">AB=CD</option><option value="gartley">加特利 222</option>
+   <option value="bat">蝙蝠</option><option value="altbat">变体蝙蝠</option>
+   <option value="butterfly">蝴蝶</option><option value="crab">螃蟹</option>
+   <option value="deepcrab">深蟹</option><option value="cypher">赛弗</option>
+   <option value="shark">鲨鱼</option><option value="five0">5-0</option>
+   <option value="navarro">Navarro 200</option>
+  </optgroup></select> <a href="./index.html#projector" target="_blank" rel="noopener">完整形态投影器</a></label>
+  <button type="button" id="shot-region">框选图表</button><button type="button" id="shot-auto">生成所选形态</button>
+  <button type="button" id="shot-add">手动画</button><button type="button" id="shot-delete">删除选中</button><button type="button" id="shot-reset" title="移除所有绘图标注，保留截图">清除全部</button>
+  <button type="button" id="shot-export">下载 PNG</button>
+ </div>
+ <details id="shot-price-settings">
+  <summary>价格轴校准</summary>
+  <p>输入图上两个不同的价格，按顺序点对应的水平网格线。适用于线性价格轴。</p>
+  <div class="shot-bar">
+   <label>价格一 <input id="shot-price-one" type="number" step="any" style="width:7em"></label>
+   <label>价格二 <input id="shot-price-two" type="number" step="any" style="width:7em"></label>
+   <button type="button" id="shot-calibrate">开始校准</button>
+   <button type="button" id="shot-clear-prices">清除校准</button>
+  </div>
+ </details>
+ <section id="shot-explain" aria-label="绘图依据" hidden></section>
+ <p id="shot-status" role="status">上传图片后可框选 K 线区，避开工具栏和报价列表。</p>
+
+</section>
+<section id="shot-image-panel" hidden>
+ <canvas id="shot-canvas" width="1000" height="170" aria-label="截图及可编辑标注"></canvas>
+</section>
+<script>
+(() => {
+ const get = id => document.getElementById('shot-' + id);
+ const dialog = get('dialog'), canvas = get('canvas'), ctx = canvas.getContext('2d');
+ const status = message => { get('status').textContent = message; };
+ const option = () => get('mode').value;
+ const harmonic = {
+  abcd:['AB=CD','AB',[1]],gartley:['加特利 222','XA',[.618,.786]],
+  bat:['蝙蝠','XA',[.886]],altbat:['变体蝙蝠','XA',[1.13]],
+  butterfly:['蝴蝶','XA',[1.272,1.618,2,2.618]],
+  crab:['螃蟹','XA',[1.618]],deepcrab:['深蟹','XA',[1.618]],
+  cypher:['赛弗','XC',[.786]],shark:['鲨鱼','XA',[.886,1.13]],
+  five0:['5-0','BC',[.5]],navarro:['Navarro 200','XA',[.886,1,1.128]],
+ };
+ let patternDraft, calibration, calibrationDraft;
+ function priceAt(y){
+  if(!calibration)return '';
+  const value=calibration.price+(y-calibration.y)*calibration.slope;
+  return '≈ '+value.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ }
+ const withPrice=(label,y)=>calibration?label+'  '+priceAt(y):label;
+ function tradeSide(y,c){
+  return y>c?'偏多观察':y<c?'偏空观察':'方向待定';
+ }
+ get('calibrate').onclick=()=>{
+  if(!picture)return status('请先上传或粘贴截图。');
+  const prices=[get('price-one').valueAsNumber,get('price-two').valueAsNumber];
+  if(prices.some(x=>!Number.isFinite(x))||prices[0]===prices[1])return status('请输入两个不同的有效价格。');
+  calibrationDraft={prices,first:null};action='calibrate';
+  status('点击第一个价格对应的水平网格线。');
+ };
+ get('clear-prices').onclick=()=>{
+  calibration=null;calibrationDraft=null;
+  if(action==='calibrate')action='';
+  draw();explainMarks();status('已清除价格校准。');
+ };
+ function beginPattern(mode){
+  patternDraft={mode,points:[],labels:mode==='abcd'?['A','B','C']:['X','A','B','C']};
+  action='harmonic';
+  status('请从左到右点击 '+patternDraft.labels.join('、')+' 波段点。');
+ }
+ function autoPattern(mode,bars,pos,h){
+  const n=bars.length;
+  if(n<9)return status('识别出的 K 线太少。请框选清晰的 K 线区，或用「手动画」点选。');
+  const radius=Math.max(2,Math.min(6,Math.round(n/32)));
+  const pivots=[];
+  for(let i=radius;i<n-radius;i++){
+   const bar=bars[i], neighborhood=bars.slice(i-radius,i+radius+1);
+   let high=neighborhood.every((b,j)=>j<radius?bar.hi<b.hi:bar.hi<=b.hi);
+   let low=neighborhood.every((b,j)=>j<radius?bar.lo>b.lo:bar.lo>=b.lo);
+   if(high&&low){
+    const center=b=>(b.hi+b.lo)/2;
+    const avg=neighborhood.reduce((sum,b)=>sum+center(b),0)/neighborhood.length;
+    high=center(bar)<=avg;low=!high;
+   }
+   if(!high&&!low)continue;
+   const pivot={x:bar.x,y:high?bar.hi:bar.lo,high};
+   const last=pivots.at(-1);
+   if(!last||last.high!==high)pivots.push(pivot);
+   else if(high?pivot.y<last.y:pivot.y>last.y)pivots[pivots.length-1]=pivot;
+  }
+  const rules={
+   abcd:[[.382,.886]],gartley:[[.382,.786],[.382,.786]],
+   bat:[[.382,.5],[.382,.886]],altbat:[[.236,.382],[.382,.886]],
+   butterfly:[[.786,.786],[.382,.886]],crab:[[.382,.618],[.382,.886]],
+   deepcrab:[[.886,.886],[.382,.886]],cypher:[[.382,.618],[1.272,1.414]],
+   shark:[null,[1.13,1.618]],five0:[[1.13,1.618],[1.618,2.24]],
+   navarro:[[.382,.786],[.886,1.128]]
+  }[mode];
+  const labels=mode==='abcd'?['A','B','C']:['X','A','B','C'];
+  const len=(a,b)=>Math.abs(a.y-b.y);
+  const miss=(value,range)=>range?Math.max(range[0]-value,0,value-range[1])/Math.max(range[1],.1):0;
+  let best;
+  for(let end=labels.length;end<=pivots.length;end++){
+   const legs=pivots.slice(end-labels.length,end);
+   if(legs.slice(1).some((v,j)=>len(v,legs[j])<Math.max(3,h*.025)))continue;
+   const p=Object.fromEntries(labels.map((label,i)=>[label,legs[i]]));
+   if(mode==='cypher'&&(p.C.y-p.A.y)*(p.A.y-p.X.y)<=0)continue;
+   const bc=len(p.B,p.C)/len(p.A,p.B);
+   const values=p.X?[len(p.A,p.B)/len(p.X,p.A),mode==='cypher'?len(p.X,p.C)/len(p.X,p.A):bc]:[bc];
+   const error=values.reduce((sum,value,j)=>sum+miss(value,rules[j]),0);
+   const rank=error+(pivots.length-end)*.013;
+   if(!best||rank<best.rank)best={rank,error,legs,values};
+  }
+  if(!best||best.error>.22)return status('框选范围内没有找到足够接近所选形态的波段组合。可调整范围，或改用「手动画」。');
+  patternDraft={mode,labels,points:best.legs.map(p=>pos(p.x,p.y)),
+    evidence:{radius,values:best.values,rules,error:best.error}};
+  projectPattern();
+ }
+ function projectPattern(){
+  const {mode,points,labels,evidence}=patternDraft;
+  const [name,basis,ratios]=harmonic[mode];
+  const p=Object.fromEntries(labels.map((label,i)=>[label,points[i]]));
+  const [from,to,anchor]={
+   AB:[p.A,p.B,p.C], XA:[p.A,p.X,p.A], XC:[p.C,p.X,p.C], BC:[p.C,p.B,p.C]
+  }[basis];
+  if(Math.abs(to.y-from.y)<1){
+   status('基准波段高度太小，请重新点选。');beginPattern(mode);return;
+  }
+  marks.push({type:'harmonic',a:points[0],b:points.at(-1),label:name,points,labels,basis,ratios,evidence,
+    projection:ratios.map(r=>({r,y:anchor.y+(to.y-from.y)*r}))});
+  selected=marks.length-1;patternDraft=null;action='';draw();explainMarks();
+  status(evidence?'已自动标出候选波段点和 D 点参考线。请核对右侧比例。':'已绘制点选波段和 D 点参考价位。请在右侧核对比例。');
+ }
+ get('mode').onchange=()=>{if(action==='harmonic'){action='';patternDraft=null;draw();status('已切换绘图模式。');}};
+
+ function explainMarks(){
+  const box=get('explain'), mark=marks[selected]||marks.at(-1);
+  box.hidden=!mark;
+  if(!mark){box.replaceChildren();return;}
+  const concepts={
+   levels: mark.label==='可见水平线'?'扫描截图中横向覆盖较广的高饱和色像素，找候选水平线。':'按截图中的候选波段极值或手动选点画水平线。',
+   trend:'自动生成时，比较图表左右两段的候选波段。偏上行时连接两端的候选低点，偏下行时连接候选高点。',
+   retest:'在候选水平线附近找先跨过水平线、随后返回线附近的像素结构，并把返回位置标为候选回踩区。',
+  };
+  const heading='绘图依据';
+  let lines;
+  if(mark.type==='harmonic'){
+   const p=Object.fromEntries(mark.labels.map((label,i)=>[label,mark.points[i]]));
+   const leg=(a,b)=>Math.abs(p[a].y-p[b].y);
+   const ratio=(a,b)=>b>0?(a/b).toFixed(3):'无法计算';
+   lines=[
+    ['为什么选这些点',mark.evidence?'比较左右各 '+mark.evidence.radius+' 根候选柱找局部高低点，再在交替波段中优先选比例更接近、且较近期的组合。':'图上的点由你按时间顺序选定。相邻波段点通常对应交替的高低点。'],
+    ['当前测量',(p.X?'AB ÷ XA = '+ratio(leg('A','B'),leg('X','A'))+'，':'')+'BC ÷ AB = '+ratio(leg('B','C'),leg('A','B'))+'。'],
+    ['D 点候选价',mark.projection.map(({r,y})=>r+' × '+mark.basis+'：'+(priceAt(y)||'待校准')+' · '+tradeSide(y,mark.b.y)).join('；')],
+    ['守住后看哪边','D 在 C 下方：观察下探后是否收回 D 参考位上方，偏多。D 在 C 上方：观察上探后是否收回参考位下方，偏空。可用确认 K 线的高点或低点作为模拟触发参考，失效参考在对应回踩低点下方或反抽高点上方。'],
+    ['为什么这样投影','以 '+mark.basis+' 的垂直距离为基准，按 '+mark.ratios.join('、')+' 倍画出 D 点候选参考线。'],
+    ['确认条件','这是截图像素比例的投影预览。请确认纵轴为线性价格轴，再用完整形态投影器检查其他波段比例、潜在反转区、止损和目标。'],
+   ];
+   if(mark.evidence){
+    const {values,rules,error}=mark.evidence;
+    const names=mark.basis==='AB'?['BC ÷ AB']:mark.basis==='XC'?['AB ÷ XA','XC ÷ XA']:['AB ÷ XA','BC ÷ AB'];
+    lines.splice(2,0,['筛选依据',values.map((value,i)=>{
+     const range=rules[i];
+     return names[i]+' '+value.toFixed(3)+(range?'（参考 '+(range[0]===range[1]?range[0]:range.join('–'))+'）':'（此项不限制）');
+    }).join('；')+(error>0?'。这是接近参考比例的候选。':'。已通过这一轮波段比例筛选。')]);
+   }
+  }else if(mark.type==='fib'){
+   const up=mark.b.y<mark.a.y;
+   lines=[
+    ['高点与低点',mark.manual?'使用你在截图上选的两个端点。':mark.edited?'使用你拖动后确认的两个端点。':'在框选区寻找可能属于 K 线的彩色竖向像素，再取候选波段的最高点和最低点，按出现先后连接。蓝线两端的圆点就是选点。'],
+    ['0.618 参考价',priceAt(mark.b.y+(mark.a.y-mark.b.y)*.618)||'请先校准价格轴。'],
+    ['守住后看哪边',up?'偏多观察：回踩后看能否收回 0.618 上方。':'偏空观察：反抽后看能否收回 0.618 下方。'],
+    ['61.8% 怎么算',up?'从波段高点往下量整个涨幅的 61.8%。':'从波段低点往上量整个跌幅的 61.8%。'],
+    ['模拟入场',up?'回踩 61.8% 后，若 K 线收回其上方，可把确认 K 线高点作为模拟触发参考。':'反抽 61.8% 后，若 K 线收回其下方，可把确认 K 线低点作为模拟触发参考。'],
+    ['模拟止损',up?'回踩低点下方是这个示例的结构失效参考。':'反抽高点上方是这个示例的结构失效参考。'],
+    ['怎样标在图上','用「记录确认位置」依次点确认 K 线触发位和止损参考位，图上会画出两条线。截图识别无法验证收盘。校准后显示的是换算参考价。'],
+   ];
+  } else {
+   const e=mark.evidence||{};
+   const location=(p,origin,size,axis)=>'距框选区'+axis+Math.round((p-origin)/size*100)+'%';
+   if(mark.type==='levels'){
+    lines=[
+     ['为什么画在这里',mark.manual||mark.edited?'这条线位于你确认的高度。':e.extreme?'没有检测到足够清晰的现有水平线，所以用了 '+e.barCount+' 个候选柱中的'+e.extreme+'。':e.cross?'先检测到这条水平线，随后检测到价格像素在它附近跨线并返回。':'这一行约有 '+e.coverage+'% 的横向像素符合彩色标线特征，在选区里属于覆盖较广的候选行。'],
+     ['线的位置',location(mark.a.y,region.y,region.h,'顶部')],
+     ['原理','水平线表示某个价格高度。波段高低点或图上已标出的价位可作为观察参考。价格从上方回到线附近，观察支撑；从下方回到线附近，观察阻力。'],
+     ['怎么确认','对照原图查看价位标签，或核对价格在该位置的历史反应。彩色长线也可能来自指标，单凭颜色无法判定它是前高、前低或盘前高点。'],
+    ];
+   }else if(mark.type==='trend'){
+    lines=[
+     ['为什么选这两个点',mark.manual||mark.edited?'两个端点由你在图上确认。':e.rising?'右侧候选柱的中心高于左侧，因此取左、右各 '+e.count+' 个候选柱中的最低点，连出候选支撑线。':'右侧候选柱的中心未高于左侧，因此取左、右各 '+e.count+' 个候选柱中的最高点，连出候选阻力线。'],
+     ['原理','上升结构通常观察低点是否依次抬高，下降结构则观察高点是否依次降低。两点可以画出一条线，后续价格的反应可用来核对它是否贴合走势。'],
+     ['怎么确认','沿线检查是否经过清晰的波段转折。截图上的云带或其他彩色指标也可能被识别成候选柱，两端可拖动。'],
+    ];
+   }else{
+    lines=[
+     ['为什么框在这里',mark.manual||mark.edited?'回踩区由你在图上确认。':'程序先找到候选水平线，检测到候选柱的中心'+e.direction+'跨线，随后在'+location(e.revisit.x,region.x,region.w,'左侧')+'的位置发现候选柱再次接近该线，因此在附近画框。'],
+     ['原理','突破后回到原价位附近，可以观察价格是否留在突破的一侧。向上突破时观察原阻力是否转为支撑，向下跌破时观察原支撑是否转为阻力。'],
+     ['怎么确认','对照实际 K 线检查收盘和后续走势。自动框只提示价格可能回到关键位附近，截图像素无法确认某根 K 线已经收盘或回踩已经守住。'],
+    ];
+   }
+  }
+  const h=document.createElement('h3');h.textContent=heading;
+  box.replaceChildren(h);
+  if(marks.length>1){
+   const label=document.createElement('label'), chooser=document.createElement('select');
+   label.textContent='查看标注 ';
+   for(const [i,item] of marks.entries()){
+    const option=document.createElement('option');
+    option.value=i;option.textContent=(i+1)+' · '+item.label;chooser.append(option);
+   }
+   chooser.value=String(selected>=0?selected:marks.length-1);
+   chooser.onchange=()=>{selected=Number(chooser.value);draw();explainMarks();};
+   label.append(chooser);box.append(label);
+  }
+  for(const [label,body] of lines){
+   const p=document.createElement('p'), bold=document.createElement('strong');
+   bold.textContent=label+'：';p.append(bold,body);box.append(p);
+  }
+  if(mark.type==='fib'){
+   const button=document.createElement('button');
+   button.type='button';button.textContent='记录确认位置';
+   button.onclick=()=>{
+    action='confirm';confirmation={mark,points:[]};
+    status('第一步：点击确认 K 线的触发位。');
+   };
+   box.append(button);
+  }
+ }
+ const colors = {levels:'#127c47', trend:'#a631cc', retest:'#b85215', fib:'#325bd4'};
+ let picture, region, marks = [], selected = -1, action = '', start, drag, preview, confirmation, loading = 0;
+ const names = {levels:'关键位',trend:'趋势线',retest:'候选回踩区',fib:'回撤'};
+ const rect = (a,b) => ({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)});
+ const clamp = (x,min,max) => Math.max(min,Math.min(x,max));
+ const point = e => {
+  const box = canvas.getBoundingClientRect();
+  return {x:clamp((e.clientX-box.left)*canvas.width/box.width,0,canvas.width),y:clamp((e.clientY-box.top)*canvas.height/box.height,0,canvas.height)};
+ };
+ function make(type,a,b,label=names[type]) { return {type,a:{...a},b:{...b},label}; }
+ function paintMark(mark,highlight) {
+  const {type,a,b,label}=mark;
+  if(type==='harmonic'){
+   const points=mark.points;
+   ctx.strokeStyle=ctx.fillStyle='#2456ad';ctx.lineWidth=Math.max(2,canvas.width/650);
+   ctx.font=Math.max(14,canvas.width/80)+'px sans-serif';
+   ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+   points.forEach((p,i)=>ctx.fillText(mark.labels[i],p.x+5,p.y-6));
+   const edge=Math.max(b.x,region.x+region.w);
+   ctx.setLineDash([6,4]);
+   for(const {r,y} of mark.projection){
+    if(y<0||y>canvas.height)continue;
+    ctx.beginPath();ctx.moveTo(b.x,y);ctx.lineTo(edge,y);ctx.stroke();
+    ctx.fillText(withPrice('D · '+r+' × '+mark.basis,y),b.x+5,y-5);
+   }
+   ctx.setLineDash([]);
+   return;
+  }
+  ctx.strokeStyle=ctx.fillStyle=colors[type];
+  ctx.lineWidth=Math.max(2,canvas.width/650);
+  ctx.font=Math.max(14,canvas.width/80)+'px sans-serif';
+  const line=(x,y,X,Y)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();};
+  if(type==='levels'){line(region.x,a.y,region.x+region.w,a.y);ctx.fillText(label,region.x+8,a.y-5);}
+  if(type==='trend'){line(a.x,a.y,b.x,b.y);ctx.fillText(label,a.x+4,a.y-5);}
+  if(type==='retest'){
+   const z=rect(a,b);ctx.globalAlpha=.18;ctx.fillRect(z.x,z.y,z.w,z.h);ctx.globalAlpha=1;
+   ctx.strokeRect(z.x,z.y,z.w,z.h);ctx.fillText(label,z.x+4,z.y-5);
+  }
+  if(type==='fib'){
+   for(const level of [0,.236,.382,.5,.618,.786,1]){
+    const y=b.y+(a.y-b.y)*level;
+    ctx.strokeStyle=ctx.fillStyle=level===.618?'#a34513':colors.fib;
+    line(Math.min(a.x,b.x),y,region.x+region.w,y);
+    ctx.fillText(withPrice(level===.618?'61.8% 回撤参考':(level*100).toFixed(1)+'%',y),Math.min(a.x,b.x)+5,y-3);
+   }
+  }
+  if(mark.confirmation){
+   const [entry,stop]=mark.confirmation;
+   for(const [point,color,text] of [[entry,'#127c47','模拟入场'],[stop,'#aa3436','模拟止损']]){
+    ctx.strokeStyle=ctx.fillStyle=color;
+    ctx.setLineDash([7,4]);line(point.x,point.y,region.x+region.w,point.y);ctx.setLineDash([]);
+    ctx.fillText(withPrice(text,point.y),point.x+5,point.y-4);
+   }
+  }
+  if(highlight){
+   for(const p of type==='levels'?[a]:[a,b]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  }
+ }
+ function draw(edit=true){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!picture)return;
+  ctx.drawImage(picture,0,0,canvas.width,canvas.height);
+  marks.forEach((m,i)=>paintMark(m,edit&&i===selected));
+  if(edit&&action==='harmonic'&&patternDraft){
+   ctx.fillStyle='#2456ad';ctx.font=Math.max(14,canvas.width/80)+'px sans-serif';
+   patternDraft.points.forEach((p,i)=>ctx.fillText(patternDraft.labels[i],p.x+5,p.y-6));
+  }
+  if(edit&&preview){
+   if(action==='region'){ctx.strokeStyle='#233278';ctx.setLineDash([6,4]);ctx.strokeRect(preview.x,preview.y,preview.w,preview.h);ctx.setLineDash([]);}
+   if(action==='add')paintMark(preview,false);
+  }
+ }
+ function analyze(){
+  const sample=document.createElement('canvas'), scale=Math.min(1,900/region.w);
+  const w=sample.width=Math.max(1,Math.round(region.w*scale)), h=sample.height=Math.max(1,Math.round(region.h*scale));
+  const c=sample.getContext('2d',{willReadFrequently:true});
+  c.drawImage(picture,region.x*picture.naturalWidth/canvas.width,region.y*picture.naturalHeight/canvas.height,region.w*picture.naturalWidth/canvas.width,region.h*picture.naturalHeight/canvas.height,0,0,w,h);
+  const p=c.getImageData(0,0,w,h).data;
+  const ink=(x,y)=>{
+   const i=(y*w+x)*4, r=p[i],g=p[i+1],b=p[i+2];
+   return Math.max(r,g,b)-Math.min(r,g,b)>65 && Math.min(r,g,b)<150 && p[i+3]>180;
+  };
+  const pos=(x,y)=>({x:region.x+x*region.w/w,y:region.y+y*region.h/h});
+  const row=Array.from({length:h},(_,y)=>{
+   let count=0;for(let x=0;x<w;x++)if(ink(x,y))count++;return count/w;
+  });
+  const levels=[];
+  for(const y of row.map((_,y)=>y).sort((a,b)=>row[b]-row[a])){
+   if(row[y]<.17 || levels.length===5)break;
+   if(levels.every(other=>Math.abs(other-y)>8))levels.push(y);
+  }
+  const columns=[];
+  for(let x=0;x<w;x++){
+   let best=0,end=0,count=0;
+   for(let y=0;y<h;y++){
+    count=ink(x,y)&&row[y]<.16 ? count+1 : 0;
+    if(count>best){best=count;end=y;}
+   }
+   columns.push(best>=5&&best<h*.5?{x,hi:end-best+1,lo:end,best}:null);
+  }
+  const bars=[];
+  for(let x=0;x<w;){
+   if(!columns[x]){x++;continue;}
+   const left=x;let best=columns[x];
+   while(x<w&&columns[x]){if(columns[x].best>best.best)best=columns[x];x++;}
+   if(x-left<=w*.07)bars.push(best);
+  }
+  return {bars,levels,pos,h,w,row};
+ }
+ function automatic(){
+  if(!picture)return status('请先上传截图。');
+  const mode=option();
+  const {bars,levels,pos,h,w,row}=analyze();
+  if(harmonic[mode])return autoPattern(mode,bars,pos,h);
+  const generated=[];
+  if(mode==='levels'){
+   for(const y of levels){
+    generated.push({...make(mode,pos(w*.15,y),pos(w,y),'可见水平线'),
+      evidence:{coverage:Math.round(row[y]*100)}});
+   }
+   if(!generated.length&&bars.length>=5){
+    const high=Math.min(...bars.map(p=>p.hi)),low=Math.max(...bars.map(p=>p.lo));
+    for(const [y,extreme] of [[high,'最高点'],[low,'最低点']]){
+     generated.push({...make(mode,pos(w*.15,y),pos(w,y),'候选波段位'),
+       evidence:{extreme,barCount:bars.length}});
+    }
+   }
+  }
+  if(mode==='trend'&&bars.length>=6){
+   const count=Math.max(2,Math.floor(bars.length/3));
+   const left=bars.slice(0,count), right=bars.slice(-count);
+   const rising=(right[0].hi+right[0].lo)<(left[0].hi+left[0].lo);
+   const edge=p=>rising?p.lo:p.hi;
+   const pick=list=>list.reduce((a,b)=>rising?(edge(a)>edge(b)?a:b):(edge(a)<edge(b)?a:b));
+   const a=pick(left),b=pick(right);
+   generated.push({...make(mode,pos(a.x,edge(a)),pos(b.x,edge(b))),
+     evidence:{rising,count}});
+  }
+  if(mode==='fib'&&bars.length>=6){
+   const high=bars.reduce((a,b)=>a.hi<b.hi?a:b),low=bars.reduce((a,b)=>a.lo>b.lo?a:b);
+   if(high.x!==low.x){
+    const ends=[pos(high.x,high.hi),pos(low.x,low.lo)].sort((a,b)=>a.x-b.x);
+    generated.push(make(mode,...ends));
+   }
+  }
+  if(mode==='retest'&&bars.length>=6){
+   const pad=Math.max(4,h*.012);
+   for(const y of levels){
+    for(const direction of [1,-1]){
+     const middle=b=>(b.hi+b.lo)/2;
+     const cross=bars.findIndex((b,i)=>i>0&&(middle(bars[i-1])-y)*direction>pad&&(middle(b)-y)*direction< -pad);
+     if(cross<0)continue;
+     const revisit=bars.slice(cross+1).find(b=>b.hi<=y+pad&&b.lo>=y-pad&&(middle(b)-y)*direction<=0);
+     if(!revisit)continue;
+     const evidence={direction:direction===1?'向上':'向下',coverage:Math.round(row[y]*100),
+       cross:pos(bars[cross].x,y),revisit:pos(revisit.x,y)};
+     generated.push({...make('levels',pos(w*.15,y),pos(w,y),'候选突破位'),evidence});
+     generated.push({...make(mode,pos(Math.max(0,revisit.x-14),y-pad),pos(Math.min(w,revisit.x+24),y+pad)),evidence});
+     break;
+    }
+    if(generated.length)break;
+   }
+  }
+  if(!generated.length)return status('没有找到足够清晰的候选点。可缩小框选范围，或选择「手动画」。');
+  marks=generated;selected=0;confirmation=null;action='';draw();explainMarks();status('已生成候选标注。拖动端点可调整，拖动标注可移动。');
+ }
+ const launcher=document.createElement('button');
+ launcher.type='button';launcher.className='btn';launcher.textContent='截图绘图';
+ document.getElementById('newchart').before(launcher);
+ const chartColumn=document.querySelector('.chartcol');
+ const practicePanel=document.getElementById('panel');
+ const imagePanel=get('image-panel');
+ chartColumn.append(imagePanel);
+ practicePanel.after(dialog);
+ function showScreenshot(){
+  dialog.hidden=false;
+  imagePanel.hidden=false;
+  practicePanel.hidden=true;
+  chartColumn.classList.add('shot-active');
+ }
+ launcher.onclick=()=>{showScreenshot();get('pastebox').focus();};
+ get('close').onclick=()=>{
+  dialog.hidden=true;
+  imagePanel.hidden=true;
+  practicePanel.hidden=false;
+  chartColumn.classList.remove('shot-active');
+  launcher.focus();
+ };
+ get('paste').onclick=async()=>{
+  showScreenshot();
+  get('pastebox').focus();
+  try{
+   if(!navigator.clipboard?.read)throw new Error('clipboard unavailable');
+   for(const item of await navigator.clipboard.read()){
+    const type=item.types.find(value=>value.startsWith('image/'));
+    if(type){loadScreenshot(await item.getType(type));return;}
+   }
+   status('剪贴板里没有可读取的图片。请先复制截图。');
+  }catch{
+   status('请在粘贴框内右键选择「粘贴」，或按 Ctrl+V。');
+  }
+ };
+ document.addEventListener('paste',event=>{
+  const images=Array.from(event.clipboardData?.items||[]);
+  const image=images.find(item=>item.kind==='file'&&item.type.startsWith('image/'))?.getAsFile()
+    || Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'));
+  if(image){event.preventDefault();loadScreenshot(image);}
+  else if(event.target===get('pastebox')){event.preventDefault();status('这次粘贴没有图片，请先复制截图。');}
+ });
+ dialog.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation();});
+ get('file').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(file)loadScreenshot(file);
+ };
+ function loadScreenshot(file){
+  const request=++loading, src=URL.createObjectURL(file), image=new Image();
+  image.onload=()=>{
+   URL.revokeObjectURL(src);if(request!==loading)return;
+   showScreenshot();picture=image;calibration=null;calibrationDraft=null;const scale=Math.min(1,2000/Math.max(image.naturalWidth,image.naturalHeight));
+   canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);
+   region={x:canvas.width*.04,y:canvas.height*.07,w:canvas.width*.85,h:canvas.height*.84};
+   marks=[];selected=-1;action='';preview=null;confirmation=null;draw();explainMarks();status('图片已显示在左侧。在右侧选择模式后点「生成所选形态」，也可以先框选 K 线区。');
+  };
+  image.onerror=()=>{URL.revokeObjectURL(src);if(request===loading)status('无法读取图片，请试用 PNG 或 JPG。');};
+  image.src=src;
+ }
+ get('region').onclick=()=>{action='region';status('拖框选出 K 线区域，避开报价栏、浮窗和工具栏。');};
+ get('add').onclick=()=>{if(harmonic[option()]&&picture)return beginPattern(option());action='add';status('在图上拖动标出两个端点。水平线可以直接点击。');};
+ get('auto').onclick=automatic;
+ get('delete').onclick=()=>{if(selected>=0){marks.splice(selected,1);selected=-1;confirmation=null;action='';draw();explainMarks();}};
+ get('reset').onclick=()=>{
+  if(!picture)return;
+  marks=[];selected=-1;action='';start=null;drag=null;preview=null;confirmation=null;
+  region={x:canvas.width*.04,y:canvas.height*.07,w:canvas.width*.85,h:canvas.height*.84};
+  draw();explainMarks();status('已恢复为原截图，可以重新选择模式绘图。');
+ };
+ get('export').onclick=()=>{
+  if(!picture)return;
+  draw(false);
+  canvas.toBlob(blob=>{
+   if(!blob)return;
+   const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='截图绘图.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  });
+  draw();
+ };
+ function distance(p,a,b){
+  const x=b.x-a.x,y=b.y-a.y, t=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1);
+  return Math.hypot(p.x-a.x-t*x,p.y-a.y-t*y);
+ }
+ canvas.onpointerdown=e=>{
+  if(!picture)return;
+  canvas.setPointerCapture(e.pointerId);start=point(e);drag=null;
+  if(action)return;
+  const tolerance=12*canvas.width/canvas.getBoundingClientRect().width;
+  selected=-1;
+  for(let i=marks.length-1;i>=0;i--){
+   const m=marks[i], z=rect(m.a,m.b);
+   if(m.type==='harmonic'){
+    if(m.points.slice(1).some((p,j)=>distance(start,m.points[j],p)<tolerance)){
+     selected=i;explainMarks();break;
+    }
+    continue;
+   }
+   let target='both';
+   if(Math.hypot(start.x-m.a.x,start.y-m.a.y)<tolerance)target='a';
+   else if(m.type!=='levels'&&Math.hypot(start.x-m.b.x,start.y-m.b.y)<tolerance)target='b';
+   else if(!(m.type==='levels'?Math.abs(start.y-m.a.y)<tolerance:
+      m.type==='retest'||m.type==='fib'?start.y>=z.y-tolerance&&start.y<=z.y+z.h+tolerance&&start.x>=z.x-tolerance&&start.x<=(m.type==='fib'?region.x+region.w:z.x+z.w+tolerance):
+      distance(start,m.a,m.b)<tolerance))continue;
+   selected=i;drag={m,target,a:{...m.a},b:{...m.b}};break;
+  }
+  draw();
+ };
+ canvas.onpointermove=e=>{
+  if(!start)return;
+  const p=point(e);
+  if(action==='region')preview=rect(start,p);
+  if(action==='add')preview=make(option(),start,p);
+  if(drag){
+   if(drag.target!=='b')drag.m.a={x:clamp(drag.a.x+p.x-start.x,0,canvas.width),y:clamp(drag.a.y+p.y-start.y,0,canvas.height)};
+   if(drag.target!=='a')drag.m.b={x:clamp(drag.b.x+p.x-start.x,0,canvas.width),y:clamp(drag.b.y+p.y-start.y,0,canvas.height)};
+  }
+  draw();
+ };
+ canvas.onpointerup=e=>{
+  if(!start)return;
+  const p=point(e);
+  if(action==='harmonic'&&patternDraft){
+   const last=patternDraft.points.at(-1);
+   start=null;
+   if(last&&p.x<=last.x){status('请点在上一个波段点右侧。');return;}
+   patternDraft.points.push(p);
+   if(patternDraft.points.length===patternDraft.labels.length){projectPattern();return;}
+   draw();status('接下来点 '+patternDraft.labels[patternDraft.points.length]+' 点。');return;
+  }
+  if(action==='calibrate'&&calibrationDraft){
+   start=null;
+   if(!calibrationDraft.first){calibrationDraft.first=p;status('点击第二个价格对应的水平网格线。');return;}
+   const first=calibrationDraft.first;
+   const [price,second]=calibrationDraft.prices;
+   const slope=(second-price)/(p.y-first.y);
+   calibrationDraft=null;action='';
+   if(Math.abs(p.y-first.y)<5||!Number.isFinite(slope)||slope>=0)return status('请选择相隔较远的两条网格线，核对价格顺序后重试。');
+   calibration={price,y:first.y,slope};draw();explainMarks();status('校准完成，已显示截图换算参考价。');return;
+  }
+  if(action==='confirm'&&confirmation){
+   confirmation.points.push(p);
+   start=null;
+   if(confirmation.points.length===1){status('第二步：点击模拟止损参考位。');return;}
+   confirmation.mark.confirmation=confirmation.points;
+   confirmation=null;action='';draw();status('已标出你选定的模拟入场和止损参考位。');return;
+  }
+  if(drag&&Math.hypot(p.x-start.x,p.y-start.y)>2)drag.m.edited=true;
+  if(action==='region'){
+   const next=rect(start,p);
+   if(next.w>=30&&next.h>=30){region=next;status('已选定图表区域，可以自动绘图。');}
+   else status('选区太小，原选区已保留。');
+  }
+  if(action==='add'){
+   if(option()==='levels'||Math.hypot(p.x-start.x,p.y-start.y)>=5){
+    marks.push({...make(option(),start,p),manual:true});selected=marks.length-1;
+    status('已添加标注。可拖动调整或删除。');
+   }
+  }
+  action='';start=null;drag=null;preview=null;draw();explainMarks();
+ };
+ canvas.onpointercancel=()=>{start=null;drag=null;preview=null;draw();};
+ for(const id of ['auto','region','add','delete','reset','export'])get(id).addEventListener('click',e=>e.stopPropagation());
+})();
+</script>
+
+</body></html>
+
+
+
+
