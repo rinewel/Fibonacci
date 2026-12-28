@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>斐波那契形态训练器</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+
+
 <style>
 :root{
   /* Layout: settings strip, then chart (left, dominant) beside a question panel (right); stacks on narrow screens */
@@ -201,9 +201,9 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
     <div>
       <div class="kicker">佩萨文托形态练习</div>
       <h1>斐波那契形态训练器</h1>
-      <div class="sub">在随机生成的图表上识别佩萨文托形态，测量波段，规划入场、止损与 T1–T4 目标。 <a href="./">打开学习指南</a></div>
+      <div class="sub">在随机生成的图表上识别佩萨文托形态，测量波段，规划入场、止损与 T1–T4 目标。 </div>
     </div>
-    <div class="hdr-right"><div class="statchips" id="statchips"></div><button type="button" class="btn primary" id="newchart" title="快捷键：N">新图表</button></div>
+    <div class="hdr-right"><div class="statchips" id="statchips"></div><button class="btn primary" id="openLab">实图盲测 · CSV</button><button type="button" class="btn" id="newchart" title="快捷键：N">新图表</button></div>
   </header>
 
   <div class="settings" role="group" aria-label="训练设置">
@@ -1550,14 +1550,7 @@ newRound();
  <textarea id="shot-pastebox" aria-label="右键粘贴截图" placeholder="先复制截图，再在这里右键 → 粘贴，或按 Ctrl+V"></textarea>
  <div class="shot-bar">
   <label>绘图模式 <select id="shot-mode"><option value="levels">关键价位线</option><option value="trend">趋势线</option><option value="retest">突破与回踩</option><option value="fib" selected>斐波那契回撤</option>
-  <optgroup label="谐波形态 · 截图点选投影">
-   <option value="abcd">AB=CD</option><option value="gartley">加特利 222</option>
-   <option value="bat">蝙蝠</option><option value="altbat">变体蝙蝠</option>
-   <option value="butterfly">蝴蝶</option><option value="crab">螃蟹</option>
-   <option value="deepcrab">深蟹</option><option value="cypher">赛弗</option>
-   <option value="shark">鲨鱼</option><option value="five0">5-0</option>
-   <option value="navarro">Navarro 200</option>
-  </optgroup></select> <a href="./index.html#projector" target="_blank" rel="noopener">完整形态投影器</a></label>
+  <optgroup label="FHPS · 16 种实图训练"><option value="fh0">加特利 222</option><option value="fh1">Reaction 回调</option><option value="fh2">Carney 加特利</option><option value="fh3">5-0</option><option value="fh4">蝙蝠</option><option value="fh5">AB=CD</option><option value="fh6">赛弗</option><option value="fh7">Navarro 200</option><option value="fh8">另类蝙蝠</option><option value="fh9">蝴蝶</option><option value="fh10">蝴蝶 Pesavento</option><option value="fh11">螃蟹</option><option value="fh12">深蟹</option><option value="fh13">鲨鱼</option><option value="fh14">Extension 延伸</option><option value="fh15">Three Drives 三重推动</option></optgroup></select> <button type="button" id="shot-lab">转入盲测与诊断</button></label>
   <button type="button" id="shot-region">框选图表</button><button type="button" id="shot-auto">生成所选形态</button>
   <button type="button" id="shot-add">手动画</button><button type="button" id="shot-delete">删除选中</button><button type="button" id="shot-reset" title="移除所有绘图标注，保留截图">清除全部</button>
   <button type="button" id="shot-export">下载 PNG</button>
@@ -2005,8 +1998,15 @@ newRound();
   image.src=src;
  }
  get('region').onclick=()=>{action='region';status('拖框选出 K 线区域，避开报价栏、浮窗和工具栏。');};
- get('add').onclick=()=>{if(harmonic[option()]&&picture)return beginPattern(option());action='add';status('在图上拖动标出两个端点。水平线可以直接点击。');};
- get('auto').onclick=automatic;
+ function bridge(auto=false){
+   if(!picture)return status('请先上传截图。');
+   let copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;
+   copy.getContext('2d').drawImage(picture,0,0,canvas.width,canvas.height);
+   document.dispatchEvent(new CustomEvent('fhps-start',{detail:{auto,k:option().startsWith('fh')?Number(option().slice(2)):5,source:{name:'截图练习',image:copy.toDataURL(),cal:calibration?{y:calibration.y,v:calibration.price,m:calibration.slope}:null}}}));
+ }
+ get('lab').onclick=()=>bridge();
+ get('add').onclick=()=>{if(option().startsWith('fh'))return bridge();if(harmonic[option()]&&picture)return beginPattern(option());action='add';status('在图上拖动标出两个端点。水平线可以直接点击。');};
+ get('auto').onclick=()=>option().startsWith('fh')?bridge(true):automatic();
  get('delete').onclick=()=>{if(selected>=0){marks.splice(selected,1);selected=-1;confirmation=null;action='';draw();explainMarks();}};
  get('reset').onclick=()=>{
   if(!picture)return;
@@ -2109,7 +2109,526 @@ newRound();
 })();
 </script>
 
-</body></html>
+<style>
+#lab{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;margin:0;padding:0;background:#f1f5f6;color:#162e3c;font:14px/1.6 system-ui,sans-serif;overflow:auto;color-scheme:light}
+#lab *{box-sizing:border-box}#lab header{background:#102e3d;color:white;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 3%;flex-wrap:wrap}#lab b{font-weight:650}#lab header b{font-size:19px}#lab small{font:12px/1.55 system-ui;color:#556c79}#lab header small{color:#9ddbcf;letter-spacing:2px}
+#lab .lr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#lab button,#lab select,#lab input:not([type=range]){font:inherit;padding:6px 10px;border-radius:7px;border:1px solid #c9d6da;background:white;color:#183948;min-width:0;max-width:100%}#lab button{cursor:pointer;font-weight:550}#lab button:hover{border-color:#0f9588;color:#06786a;background:#edfafa}#lab button.prime{background:#067d72;color:white;border-color:#067d72}#lab button:disabled{opacity:.5;cursor:default}
+#lab .labgrid{display:grid;grid-template-columns:minmax(0,1fr) 323px;gap:16px;max-width:1780px;margin:auto;padding:20px 2.6%}#lab .card{background:white;border:1px solid #dfe6e9;border-radius:13px;padding:15px;margin-bottom:12px;min-width:0}#lab canvas{width:100%;display:block;cursor:crosshair;touch-action:manipulation;margin:12px 0;border-radius:7px;background:#f7fafb}
+#lab input[type=number]{width:75px}#lab input{accent-color:#087c72}#lab .wide{width:100%}#lab .space{justify-content:space-between}#lab summary{cursor:pointer;font-weight:600}#lab .gap{margin-top:10px}#lab .msg{background:#edf6f6;padding:8px 12px;border-radius:6px;color:#13695f;font-size:13px}#lab #Lresult p{margin:6px 0;font-size:13px}#lab .warn{color:#a64a26}#lab .good{color:#007665}#lab .metric{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}#lab .metric div{background:#f1f6f7;padding:8px;border-radius:6px;font:600 14px/1.6 monospace;overflow-wrap:anywhere}#lab .metric small{display:block}#lab #Lbook article{padding:12px 0;border-bottom:1px solid #d8e4e8;overflow-wrap:anywhere}#lab #Lbook button{margin:5px 6px 0 0}#lab .labgrid>div{min-width:0}#lab #Lseek{flex:1;min-width:90px}#lab #Linfo{overflow-wrap:anywhere}#lab .pill{font:12px monospace;color:#13736a}#lab details>div{margin-top:9px}#lab [hidden]{display:none!important}
+@media(max-width:950px){#lab .labgrid{grid-template-columns:1fr;padding:10px}#lab .card{padding:11px}}
+</style>
+<dialog id="lab">
+<header><div><small>FHPS MTF　 /　REPLAY</small><br><b>斐波那契 · 实图训练</b></div><div class="lr"><button id="Ldemo">示例题</button><button id="Limage">导入截图</button><button id="Lcsv" class="prime">导入 TradingView CSV</button><button id="Lexit">返回训练器</button></div></header>
+<input hidden type="file" id="Lfile">
+<div class="labgrid"><div>
+<div class="card">
+<div class="lr space"><b id="Linfo"></b><span class="pill" id="Lcounter"></span></div>
+<div class="lr gap" id="Lshot" hidden><button id="Lalign">定位首尾两根</button><label>共 <input id="Lnum" type="number" value="80" min="3" max="2000"> 根</label><button id="Lcal">校准价格</button><button id="Lraw">查看原图</button><small id="Laccuracy"></small></div>
+<div class="msg gap" id="Lmsg" role="status"></div>
+<canvas width="1200" height="610" id="Lchart"></canvas>
+<div id="Lohlc" style="min-height:22px;font:12px monospace;color:#476271"></div>
+<div class="lr"><button id="Lprev">← 上一根</button><button id="Lplay">播放</button><button id="Lnext" class="prime">下一根 →</button><input aria-label="揭晓进度" type="range" min="1" id="Lseek"><button id="Lall">全部揭晓</button></div>
+<div class="lr gap"><button id="Lstart">设为起点</button><button id="Lrestart">重来</button><button id="Lundo">撤销锚点</button><button id="Lclear">清空锚点</button><label><input type="checkbox" checked id="Lplot"> 显示投影</label></div>
+</div>
+<div class="card"><div class="lr space"><b>候选结构</b><div class="lr"><button id="Lsingle">寻找所选形态</button><button id="Lscan">扫描全部 16 种</button></div></div><div id="Llist" class="lr gap"></div><small id="Ldesc">先手动点选锚点，再用扫描结果对照。扫描只使用当前已揭晓的数据。</small></div>
+<details class="card"><summary>如何练习 · 数据与规则说明</summary>
+<div>① 上传无答案的线性价格截图或 CSV。截图先填写总根数，定位第一、最后一根蜡烛的中心，然后点击两个已知价格校准。可直接 Ctrl+V 粘贴图片。建议裁掉指标答案、报价和工具栏。<br>② 拖动揭晓进度，点击“设为起点”。选择形态，依次点击锚点。CSV 自动吸附到离点击处较近的最高或最低价。先填写预测再检查。<br>③ 按 ← / → 揭晓。缩回时会移除未来锚点。错题重练会回到起点，不显示旧答案。<br>④ CSV 使用 time、open、high、low、close，支持 Unix 秒、毫秒和带时区的 ISO 时间。每行当作一根已收盘柱。请直接导出 FHPS 扫描周期的行情，例如 15 分钟。时间以 UTC 显示。开启开盘过滤需提供每行的 CDO 列。<br>⑤ 截图的坐标、自动找点和根数为近似值，无法判定真实收盘失效。CSV 的自动搜索使用近 600 根已揭晓柱的连续拐点，逐组复核。手动 AB=CD 无前置 X 时以 AB 归一。Extension 采用摆动点 X，交易日开盘 X 可手动参照。默认内部摆动为左右 2 根。数据时段、缺口、最小跳动和过滤设置会影响结果。</div>
+</details>
+<div class="card" id="Llibrary"><div class="lr space"><b>我的错题本</b><button id="Lbackup">导出备份</button><button id="Lrestore">导入备份</button></div><small>保存在本机当前浏览器。换电脑或清理浏览器前，请导出 JSON 备份。</small><div id="Lbook"></div></div>
+</div><div>
+<div class="card"><div class="lr space"><b>01　选形与判断</b><span class="pill">16 PATTERNS</span></div><select id="Lpattern" class="wide gap"></select>
+<div id="Lpts" class="gap"></div>
+<div class="lr gap"><select id="Lside"><option value="">预测方向</option><option>看涨</option><option>看跌</option></select><input id="Lguess" style="flex:1" placeholder="预计完成价" type="number" step="any"></div>
+<button id="Lcheck" class="prime wide gap">检查答案与投影</button>
+<details class="gap"><summary>扫描参数</summary><div class="lr"><label>Pivot ± <input id="Ls" type="number" value="4" min="1" max="30"></label><label>追踪 <input id="Lage" type="number" min="1" max="2000" value="60"></label><label>鲨鱼收盘 <input id="Lshark" min="1" max="10" value="2" type="number"></label><label>跳动 <input id="Ltick" type="number" min=".00000001" step="any" value=".25"></label><label><input id="Lchapter" type="checkbox" checked>章节条件</label><label><input id="Lallow" type="checkbox">接近项</label><label><input id="Lstrong" type="checkbox">浅回调</label><label><input id="Lcdo" type="checkbox">CDO 过滤</label><label><input id="LopenFirst" type="checkbox" checked>延伸优先交易日开盘</label><small>日内 CSV 可附加 CDO 列（当日常规开盘价）及 sessionStart 列（交易日首根填 1）。缺少交易日起点时延伸形态使用摆动点。</small></div></details>
+</div>
+<div class="card"><b>02　规则诊断</b><div class="gap" id="Lresult"></div></div>
+<div class="card"><b>03　保存复盘</b><input class="wide gap" id="Ltitle" placeholder="题名 · 例 MES 15m"><select id="Lreason" class="wide gap"><option>锚点选择</option><option>形态识别</option><option>比例或 PRZ</option><option>方向误判</option><option>提前确认</option><option>失效条件</option><option>经典案例</option></select><textarea id="Lnote" class="wide gap" rows="3" placeholder="下次应先检查什么？" style="padding:8px;font:inherit"></textarea><button id="Lsave" class="wide prime gap">保存到错题本</button></div>
+</div></div></dialog>
+<script>
+(()=>{
+const [G222,RX,CARNEY,FIVE,BAT,ABC,CYPHER,NAV,ALT_BAT,BUTTERFLY,PESAVENTO,CRAB,DEEP_CRAB,SHARK,EXT,DRIVE]=Array.from({length:16},(_,i)=>i);
+const names=['加特利 222','Reaction 回调','Carney 加特利','5-0','蝙蝠','AB=CD','赛弗','Navarro 200','另类蝙蝠','蝴蝶','蝴蝶 Pesavento','螃蟹','深蟹','鲨鱼','Extension 延伸','Three Drives 三重推动'];
+const tolOf=v=>v<1?.03:.04*v,inRange=(v,l,h,k=1)=>v>=l-tolOf(l)*k-1e-6&&v<=h+tolOf(h)*k+1e-6,near=(v,r)=>inRange(v,r,r),quality=(v,l,h)=>inRange(v,l,h)?0:inRange(v,l,h,2.5)?1:2;
+const closest=(v,values,l,h)=>values.filter(r=>r>=l-1e-9&&r<=h+1e-9).reduce((a,b)=>Math.abs(v-b)<Math.abs(v-a)?b:a,Infinity),nextLevel=r=>r==1?1.272:r==1.272?1.618:r==1.618?2:2.618;
+let chapterRules=true;
+const levels222=[.786,.618,.707,.5];
+const levelsAB=[1.,1.272,1.618,2.];
+const levelsFly=[1.272,1.618,2.,2.618];
+const levelsDrive=[1.272,1.618];
+const levelsRx=[.618,.786];
+const levelsStrong=[.382,.5,.618,.786];
+const fibX=[1.13,1.272,1.414,1.618,2.,2.24,2.618,3.14,3.618];
+const equal222=[1.,1.272,1.618];
+const equalPair=[1.,1.272];
+const altPair=[1.272,1.];
+const crabPair=[1.618,1.272];
+const minimumAB=[1.618];
+function chooseLevel(id,ab,cu,du){
+  let choices=id==ABC?levelsAB:id==G222?levels222:levelsFly;
+  let first=choices[0];
+  let best=first;
+  let err=1e10;
+  for(const r of choices){
+    let delta=Math.abs((id==ABC?cu-r*ab:1.-r)-du);
+    if(delta<err){
+      best=r;
+      err=delta;
+    }
+  }
+  if(err>.03){
+    best=first;
+    if(id==G222){
+      let gap=1e10;
+      for(const r of choices){
+        let u=1.-r;
+        let k=closest((cu-u)/ab,equal222,0.,10.);
+        let diff=Math.abs(cu-k*ab-u);
+        if(diff<gap-1e-9){
+          gap=diff;
+          best=r;
+        }
+      }
+      if(gap>.1){
+        best=first;
+}}}return best}
+function project(id,bu,cu,du){
+  let ab=1.-bu;
+  let bc=cu-bu;
+  let rc=bc/ab;
+  let abc=id==ABC;
+  let five=id==FIVE;
+  let shark=id==SHARK;
+  let cy=id==CYPHER;
+  let nav=id==NAV;
+  let crab=id==CRAB || id==DEEP_CRAB;
+  let fly=id==PESAVENTO;
+  let beyond=shark || cy || five;
+  let validB=abc || (five?ab>1.:ab>0. && ab<1.);
+  let validC=bc>0. && (beyond?cu>1.:nav || cu<=1.);
+  const trace=[];const check=(k,v,l,h)=>{const r=quality(v,l,h);trace.push([r===0?true:r===1?null:false,k+" = "+round(v)+" · "+l+(l===h?"":"–"+h)]);return r};trace.push([validB&&validC,"B、C 方向与结构范围"]);let grade=validB && validC?0:2;
+  if(grade==0 && !abc && !shark){
+    let bLo=id==CARNEY?.618:id==BUTTERFLY?.786:id==DEEP_CRAB?.886:id==ALT_BAT?.236:five?1.13:.382;
+    let bHi=id==CARNEY || cy || id==CRAB?.618:id==BAT?.5:id==ALT_BAT?.382:id==DEEP_CRAB?.886:five?1.618:fly?.95:.786;
+    grade=check("AB / XA",ab,bLo,bHi);
+  }
+  let dbl=(abc || id==G222) && Math.abs(rc-1.)<=tolOf(1.);
+  if(!dbl && grade<2){
+    let cLo=cy?1.272:shark?1.13:five?1.618:nav?.886:.382;
+    let cHi=cy?1.414:shark?1.618:five?2.24:nav?1.128:abc || id==G222 || fly?.786:.886;
+    grade=Math.max(grade,check(cy?"XC / XA":"BC / AB",cy?cu:rc,cLo,cHi));
+  }
+  let level=0.;
+  let dc=0.;
+  let lo=0.;
+  let hi=0.;
+  let stopU=0.;
+  let support=true;
+  if(grade<2){
+    level=id==G222 || abc || fly?chooseLevel(id,ab,cu,du):id==BAT?.886:id==ALT_BAT?1.13:id==BUTTERFLY?1.272:crab?1.618:five?.5:.786;
+    if(chapterRules && id==BUTTERFLY && Math.abs(du+.618)<=.03){
+      level=1.618;
+    }
+    dc=abc?cu-level*ab:cy?cu*(1.-level):five?cu-.5*bc:1.-level;
+    lo=shark?1.-1.13:nav?1.-1.128:dc;
+    hi=shark || nav?1.-.886:dc;
+    dc=(lo+hi)/2.;
+    if(shark || nav){
+      level=1.-dc;
+    }
+    if(shark){
+      let left=Math.max(lo,cu-2.24*bc);
+      let right=Math.min(hi,cu-1.618*bc);
+      if(left<=right){
+        lo=left;
+        hi=right;
+      }
+      else{
+        grade=Math.max(grade,left-right<.06?1:2);
+      }
+    }
+    else if(abc || id==CARNEY || id==BAT || id==ALT_BAT || id==BUTTERFLY || crab){
+      let bcLo=abc?1.13:id==CARNEY?1.272:id==ALT_BAT?2.:crab?2.24:1.618;
+      let bcHi=id==CARNEY?1.618:id==BUTTERFLY?2.24:crab || id==ALT_BAT?3.618:2.618;
+      let ratio=(cu-dc)/bc;
+      if(!abc && !(chapterRules && id==BUTTERFLY)){
+        grade=Math.max(grade,check("CD / BC",ratio,bcLo,bcHi));
+      }
+      let ub=cu-closest(ratio,fibX,bcLo,bcHi)*bc;
+      if(Math.abs(ub-dc)<=.1){
+        lo=Math.min(lo,ub);
+        hi=Math.max(hi,ub);
+      }
+    }
+    if(five){
+      let ua=cu-ab;
+      let gap=Math.abs(ua-dc);
+      grade=Math.max(grade,gap<=.1*bc?0:gap<=.2*bc?1:2);
+      if(gap<=.1*bc){
+        lo=Math.min(lo,ua);
+        hi=Math.max(hi,ua);
+      }
+    }
+    else if(!abc && !cy && !nav && !shark){
+      let refLevels=id==G222?equal222:fly?levelsAB:id==CARNEY?equalPair:id==ALT_BAT?minimumAB:id==CRAB?crabPair:altPair;
+      let kab=(cu-dc)/ab;
+      let ua=cu-closest(kab,refLevels,0.,10.)*ab;
+      support=id==ALT_BAT?kab>=1.618-.05:id==CRAB?kab>=1.272-.05:Math.abs(ua-dc)<=.1;
+      if(Math.abs(ua-dc)<=.1){
+        lo=Math.min(lo,ua);
+        hi=Math.max(hi,ua);
+      }
+    }
+    let hw=Math.min(.01,.05*Math.min(ab,bc));
+    if(hi-lo<2.*hw){
+      let mid=(lo+hi)/2.;
+      lo=mid-hw;
+      hi=mid+hw;
+    }
+    let hard=id==CARNEY?0.:id==ALT_BAT?-.282:id==BUTTERFLY?-.618:shark || nav?-.16:-.01;
+    stopU=abc?cu-nextLevel(level)*ab-.01:fly?1.-nextLevel(level)-.01:crab?lo-.05:five?cu-.618*bc-.01:Math.min(hard,lo-.01);
+    if(stopU>=lo){
+      stopU=lo-Math.max(.5*(hi-lo),.002);
+}}return {trace,grade,level,dc,lo,hi,stopU,support}}
+const cases=[[G222,0.382,0.832,0.214,0.214,0.204,0.224,-0.01],[PESAVENTO,0.214,0.7,-0.272,-0.272,-0.299792,-0.272,-0.628],[CARNEY,0.382,0.832,0.214,0.214,0.19485,0.21485,0],[BAT,0.5,0.75,0.114,0.114,0.09475,0.11475,-0.01],[ALT_BAT,0.618,0.956,-0.13,-0.13,-0.13,-0.10532,-0.282],[BUTTERFLY,0.214,0.7,-0.272,-0.272,-0.299792,-0.272,-0.618],[CRAB,0.382,0.93,-0.618,-0.618,-0.628,-0.608,-0.678],[DEEP_CRAB,0.114,0.557,-0.618,-0.618,-0.618,-0.569992,-0.668],[CYPHER,0.5,1.272,0.272,0.272208,0.262208,0.282208,-0.01],[SHARK,0.5,1.1,0.114,-0.008,-0.13,0.114,-0.16],[FIVE,-0.272,2.1448,0.9364,0.9364,0.8728,0.9364,0.6412176],[NAV,0.382,0.93,0,-0.007,-0.128,0.114,-0.16],[ABC,0.3,0.7326,0.0326,0.0326,0.0226266,0.0426266,-0.1678]];
+function verify(){for(const [id,b,c,d,...want] of cases){const z=project(id,b,c,d);if(z.grade||![z.dc,z.lo,z.hi,z.stopU].every((v,i)=>Math.abs(v-want[i])<1e-8))throw Error(names[id])}}
+
+const labels=id=>id===ABC?'ABC':id===DRIVE?'X1A2C':id===EXT||id===RX?'X1':id===SHARK?'0XAB':'XABC';
+const abs=Math.abs,fmt=v=>Number.isFinite(v)?String(+v.toFixed(5)):'—',round=v=>Number(v.toFixed(3));
+function csvData(text){
+ let rows=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/),sep=rows[0].includes(';')?';':rows[0].includes('\t')?'\t':',';
+ function parse(line){let out=[],v='',q=false;for(let c of line){if(c==='"')q=!q;else if(c===sep&&!q){out.push(v.trim());v=''}else v+=c}out.push(v.trim());return out}
+ const h=parse(rows.shift()).map(v=>v.toLowerCase()),ix=['time|timestamp|datetime|date|日期|时间','open|开|开盘|开盘价','high|高|最高|最高价','low|低|最低|最低价','close|收|收盘|收盘价','cdo|当日开盘价','sessionstart|交易日起点'].map(r=>h.findIndex(k=>new RegExp('^('+r+')$').test(k)));
+ if(ix.slice(0,5).includes(-1))throw Error('需要 time、open、high、low、close 五列。');
+ let data=[];
+ rows.forEach((line,i)=>{if(!line.trim())return;let parseRow=parse(line);let [ts,o,h,l,c,cdo,first]=ix.map(j=>parseRow[j] ); 
+ let t=/^\d{10,13}$/.test(ts)?+ts*(ts.length===10?1000:1):Date.parse(ts);
+ let num=v=>v?Number(v.replaceAll(',','')):NaN;
+ [o,h,l,c,cdo]=[o,h,l,c,cdo].map(num);
+ if(![t,o,h,l,c].every(Number.isFinite)||l>Math.min(o,c)||h<Math.max(o,c))throw Error('第 '+(i+2)+' 行时间或 OHLC 无效');
+ data.push({t,o,h,l,c,first:first==='1',cdo:Number.isFinite(cdo)?cdo:null})});
+ if(data.length<3)throw Error('行情至少需要 3 根。');
+ data.sort((a,b)=>a.t-b.t);let sum=0;
+ data.forEach((b,i)=>{let prev=data[i-1];b.openIdx=b.first?i:prev?.openIdx;if(prev?.t===b.t)throw Error('存在重复时间，请先去重。');
+ let tr=Math.max(b.h-b.l,abs(b.h-(prev?.c??b.c)),abs(b.l-(prev?.c??b.c)));sum+=tr;b.atr=i<13?null:i===13?sum/14:(prev.atr*13+tr)/14});
+ return data
+}
+function pivots(bars,n,s){
+ const list=[];for(let i=s;i<n-s;i++){let h=true,l=true;
+ for(let j=1;j<=s&&(h||l);j++){h=h&&bars[i].h>=bars[i-j].h&&bars[i].h>bars[i+j].h;l=l&&bars[i].l<=bars[i-j].l&&bars[i].l<bars[i+j].l}
+ if(h===l)continue;
+ let p={i,v:h?bars[i].h:bars[i].l,h},q=list.at(-1);
+ if(!q||q.h!==h)list.push(p);else if(h?p.v>q.v:p.v<q.v)list[list.length-1]=p
+ }return list
+}
+function diagnose(id,P,B,N,opt,prevX){
+ let notes=[],fail=[],add=(ok,msg)=>{notes.push([ok,msg]);if(ok===false)fail.push(msg)};
+ let z={notes,fail,id,P,state:'检查锚点'},last=P.at(-1),extra=[RX,EXT,DRIVE].includes(id),drive=id===DRIVE;
+ if(P.length!==labels(id).length)return z;
+ let ordered=P.every((p,i)=>!i||p.i>P[i-1].i&&p.v!==P[i-1].v&&(i<2||(p.v-P[i-1].v)*(P[i-1].v-P[i-2].v)<0));
+ add(ordered,'锚点时间递增，高低交替');if(!ordered)return z;
+ const [x,a,b,c]=id===ABC?[prevX||P[0],...P]:P;
+ let dir=extra?Math.sign(P[1].v-P[0].v)*(drive?1:-1):Math.sign(b.v-a.v);
+ const end=last.i+opt.s, known=B&&N>end, up=dir>0;
+ if(B){let valid=P.every((p,j)=>{if(!j&&id===EXT&&p.open)return B[p.i].first&&p.v===B[p.i].o;let hi=j?p.v>P[j-1].v:p.v>P[1].v;
+ if(p.i<opt.s||p.i+opt.s>=N)return false;
+ for(let k=1;k<=opt.s;k++){if(hi?(p.v<B[p.i-k].h||p.v<=B[p.i+k].h):(p.v>B[p.i-k].l||p.v>=B[p.i+k].l))return false}
+ return p.v===(hi?B[p.i].h:B[p.i].l)});
+ add(valid,(x.open?'交易日开盘 X，其他锚点':'')+'左右各 '+opt.s+' 根已确认的极值');}
+ let peak=last.v;
+ if(known)for(let j=last.i+1;j<=end;j++){let v=up?B[j].h:B[j].l;if((v-peak)*dir>0)peak=v}
+ let d,lo,hi,edge,pad=0,level,unit,ab,bc,xa;
+ if(extra){
+ let [X,O,A,T,C]=P.map(p=>p.v),imp=abs(O-X);
+ unit=drive?abs(T-C):imp;
+ if(drive){
+ let r1=abs(A-O)/imp,r2=abs(T-A)/abs(A-O),r3=unit/abs(T-A);
+ add((T-O)*dir>0&&(C-A)*dir>=0&&(A-X)*dir>0,'推动高低点依次推进');
+ for(let [k,r] of [['A / 1',r1],['C / 2',r3]])add([.382,.618,.786].some(v=>near(r,v)),k+' = '+round(r)+' · 0.382 / 0.618 / 0.786');
+ add(r2<=1.618&&(near(r2,1.272)||near(r2,1.618)),'2 / A = '+round(r2)+' · 1.272 / 1.618')
+ }
+ let choices=drive?levelsDrive:id===EXT?levelsFly:opt.strong&&B?.[x.i]?.atr&&imp>=3*B[x.i].atr?levelsStrong:levelsRx;
+ level=choices[0];for(const v of choices)if((peak-last.v)*dir/unit>level+tolOf(level))level=v;
+ d=last.v+dir*unit*level;lo=d-unit*tolOf(level);hi=d+unit*tolOf(level);edge=id===RX?X:last.v+dir*unit*(drive?1.618:nextLevel(level));
+ add(null,drive?'第 3 推动用时对照第 2 推动的 0.618 / 1 / 1.618':'完成点距 X 须为 5–13 或 21 根');
+ }else{
+ xa=abs(a.v-x.v);ab=abs(b.v-a.v);bc=abs(c.v-b.v);unit=xa||ab;
+ const origin=xa?x.v:a.v+dir*unit,u=v=>(origin-v)*dir/unit,price=v=>origin-dir*unit*v;
+ let r=project(id,u(b.v),u(c.v),u(peak));notes.push(...r.trace);
+ if(chapterRules&&id===G222)add(c.i-b.i>=5,'BC 用时 '+(c.i-b.i)+' 根 · 至少 5 根');
+ if(chapterRules&&id===FIVE)add(ab/xa<=1.618,'AB / XA 不超过 1.618');
+ add(r.grade===0||opt.allow&&r.grade===1,['投影比例符合','接近项（放宽容差）','未通过比例或结构检查'][r.grade]);
+ if(r.grade===2)return z;
+ if(!r.support)add(null,'等幅投影弱共振');
+ level=r.level;d=price(r.dc);lo=Math.min(price(r.lo),price(r.hi));hi=Math.max(price(r.lo),price(r.hi));
+ edge=price(r.stopU);
+ if(chapterRules)edge=({0:x.v,2:x.v,4:x.v,6:x.v,8:a.v+dir*unit*1.272,3:c.v+dir*bc*.618,13:a.v+dir*unit*1.13,7:a.v+dir*unit*1.13,10:a.v+dir*unit*2.618,9:a.v+dir*unit*1.618})[id]??edge;
+ pad=.03*Math.max(unit,id===FIVE?bc:unit)
+ }
+ let byClose=chapterRules&&[BAT,SHARK].includes(id),count=id===SHARK&&chapterRules?opt.shark:1;
+ Object.assign(z,{d,lo,hi,edge,pad,level,dir,state:fail.length?'结构未通过':!B?'截图预估':'潜在形态'});
+ add(null,(byClose?'连续 '+count+' 根收盘':'影线')+(up?'高于 ':'低于 ')+fmt(edge)+' 失效');
+ if(!known||fail.length){if(!B)add(null,'仅几何预估，未验证真实 Pivot、收盘、时间窗口内的极值及后续失效');return z}
+ let top=last.v,ti=last.i,pt,si,run=0,brokenB=false,fast=false,locked=false,doji=-2,sig=false,signalAt=-1;
+ const invalid=msg=>{z.state='已失效';add(false,msg);return z};
+ for(let i=last.i+1;i<N;i++){
+ const bar=B[i],before=B[i-1],v=up?bar.h:bar.l;
+ run=((byClose?bar.c:v)-edge)*dir>0?run+1:0;
+ if(run>=count)return invalid('第 '+(i+1)+' 根越过失效边界');
+ if(locked){
+ if((up?bar.l<=z.t4:bar.h>=z.t4)){z.state='已到 T4';return z}continue}
+ if(i-last.i>opt.age)return invalid('超过候选追踪期');
+ if(id===ABC&&chapterRules&&!brokenB){if(((up?bar.l:bar.h)-a.v)*dir<0)return invalid('尚未突破 B 就先越过 A');brokenB=(v-b.v)*dir>0}
+ if((v-top)*dir>0){top=v;ti=i}
+ const achieved=(top-last.v)*dir/unit;
+ if(extra){
+ if(id===EXT&&i-last.i<=5&&achieved>=1.272-tolOf(1.272))fast=true;
+ if(id===RX?achieved>=1:achieved>(drive?1.618:2.618))return invalid('超过最大延伸比例');
+ if(!drive&&ti-last.i>4)for(let j=last.i+2;j<=ti-2;j++)if([-2,-1,1,2].every(k=>up?B[j].l<B[j+k].l:B[j].h>B[j+k].h))return invalid('出现反向内部摆动')
+ }
+ let far=up?hi+pad:lo-pad,within=t=>t>=lo-pad&&t<=hi+pad;
+ if((top-far)*dir>0&&i>ti&&(v-far)*dir<=0){
+ if(!(si>ti&&within(pt))){pt=top;si=ti}
+ if(within(v)&&(si===ti||(v-pt)*dir>0)){pt=v;si=i}
+ }else{pt=top;si=ti}
+ let hit=within(pt)&&si>last.i,rev=i>si&&(bar.c-before.c)*dir<0&&(bar.c-(extra?d:up?lo:hi))*dir<0;
+ if(extra){
+ let ratio=(pt-last.v)*dir/unit,span=si-x.i,dur=si-last.i,len=drive?P[3].i-P[2].i:1;
+ hit=near(ratio,level)&&(drive?ratio<=1.618&&(pt-P[3].v)*dir>0&&[1,.618,1.618].some(q=>near(dur/len,q)||q!==1&&dur===Math.round(len*q)):((span>=5&&span<=13)||span===21)&&(id===RX?ratio<1:ratio>1&&ratio<=2.618));
+ if(!drive&&!hit&&i-x.i>21)return invalid('超过 21 根时间窗口');
+ if(hit){
+ let g=B[si],prev=B[si-1],wide=g.atr&&g.h-g.l>2*g.atr;
+ if(drive){if(g.atr&&(up?g.l-prev.h:prev.l-g.h)>g.atr&&!rev)hit=false}
+ else if(id===RX?(wide||last.i-x.i>=10&&dur<=3)&&ratio<.756:wide||fast&&ratio<1.618-tolOf(1.618)){
+ if(signalAt!==si){signalAt=si;doji=-2;sig=false}
+ let range=bar.h-bar.l,body=abs(bar.o-bar.c),w=bar.h-Math.max(bar.o,bar.c),u=Math.min(bar.o,bar.c)-bar.l;
+ if(doji===i-1&&(up?bar.c<before.l:bar.c>before.h))sig=true;
+ if(within(v)&&range>0&&bar.atr&&range>=.3*bar.atr){
+ if(body<=.1*range)doji=i;
+ else if((up?w:u)>=Math.max(2*body,2*opt.tick,.5*range)&&(up?u:w)<=.25*range||(before.c-before.o)*dir>0&&(bar.c-bar.o)*dir<0&&abs(v-(up?before.h:before.l))<=Math.max(.1*bar.atr,2*opt.tick))sig=true}
+ hit=sig}
+ }else{signalAt=-1;sig=false}
+ }else if(chapterRules){
+ let cd=(pt-c.v)*dir,r=cd/ab;
+ if([ABC,G222,PESAVENTO].includes(id))hit&&=(pt-b.v)*dir>0;
+ if([G222,PESAVENTO].includes(id))hit&&=abs(cd-closest(r,levelsAB,0,10)*ab)<=.1*xa;
+ if([ALT_BAT,CRAB].includes(id))hit&&=r>=(id===ALT_BAT?1.618:1.272)-.05;
+ if([PESAVENTO,BUTTERFLY,ALT_BAT,CRAB,DEEP_CRAB].includes(id))hit&&=(pt-x.v)*dir>0;
+ if(id===NAV){let t=(si-x.i)/(b.i-x.i);hit&&=t>=1.9&&t<=2.1;if(!hit&&i-x.i>2.1*(b.i-x.i))return invalid('Navarro 时间超限')}
+ }
+ z.state=hit?'触区待反转':'潜在形态';
+ if(hit&&(rev||![RX,EXT].includes(id)&&(!chapterRules||![G222,CARNEY,ABC].includes(id)))){
+ locked=true;z.state='已确认';z.actual=pt;z.si=si;z.lock=Math.max(i,end);
+ if(opt.cdo&&[ABC,G222].includes(id)){if(B[si].cdo==null){z.state='CDO 待核实';add(null,'缺少 CDO 列，无法核实当日开盘过滤');return z}if((pt-B[si].cdo)*dir>=0)return invalid('未通过开盘价方向过滤')}
+ let base=extra?pt:(lo+hi)/2,ref=drive||id===ABC?x.v:[FIVE,SHARK,CYPHER].includes(id)?last.v:P[1].v;
+ if(id===ABC)ref=a.v;
+ z.t4=Math.round((base+(ref-base)*([DRIVE,BUTTERFLY,PESAVENTO].includes(id)?1.272:1))/opt.tick)*opt.tick;
+ add(true,'实际完成 '+fmt(pt)+' · 第 '+(z.lock+1)+' 根可确认 · T4 '+fmt(z.t4))
+ }
+ }
+ return z
+}
+
+
+verify();
+const $=id=>document.getElementById('L'+id),lab=document.getElementById('lab'),canvas=$('chart'),ctx=canvas.getContext('2d'),say=t=>$('msg').textContent=t;
+names.forEach((n,i)=>$('pattern').add(new Option(n,i)));
+let src,B,img,P=[],id=5,N,start,mode='',draft,checked=false,z,timer,cal,geo,raw=false,map,prevX,firstTime=true;
+const settings=['s','age','shark','tick','chapter','allow','strong','cdo','openFirst'];
+function options(){
+ let o={};for(let k of settings){let e=$(k);o[k]=e.type==='checkbox'?e.checked:Math.max(+e.min,Math.min(+e.max||1e8,Number(e.value)||+e.min));if(k!=='tick'&&typeof o[k]==='number')o[k]=Math.floor(o[k])}
+ chapterRules=o.chapter;return o
+}
+const size=()=>B?B.length:geo.n;
+const xAt=i=>geo.x+i*geo.w/(geo.n-1),indexAt=x=>Math.round((x-geo.x)*(geo.n-1)/geo.w);
+const valAt=y=>cal?cal.v+(y-cal.y)*cal.m:canvas.height-y,yAt=v=>cal?cal.y+(v-cal.v)/cal.m:canvas.height-v;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function reset(){P=[];prevX=null;checked=false;mode='';raw=false;$('list').replaceChildren();$('side').value='';$('guess').value='';$('ohlc').textContent=''}
+function demo(){
+ let a=['time,open,high,low,close'],knots=[[0,94],[6,88],[16,110],[28,90],[39,102.36],[52,82.36],[63,104],[70,99]];
+ for(let i=0;i<=70;i++){let j=knots.findIndex(p=>p[0]>=i),[x,y]=knots[j],[u,v]=knots[j-1]||[-1,94],p=v+(y-v)*(i-u)/(x-u),c=p+(i%2?.25:-.25);a.push([1704067200+i*900,p,p+.5,p-.5,c].join(','))}
+ return {name:'示例 · 15 分钟模拟行情',csv:a.join('\n')}
+}
+async function load(source,saved=null,retry=false){
+ stop();let data=null,im=null;
+ if(source.csv)data=csvData(source.csv);else{
+ if(!/^data:image\/(png|jpeg|webp|bmp|gif);base64,/.test(source.image))throw Error('请使用 PNG、JPG 或 WebP 图片。');
+ im=new Image();im.src=source.image;await im.decode()}
+ src=source;B=data;img=im;reset();cal=saved?.cal||source.cal||null;
+ let scale=im?Math.min(1,2200/im.width):1;canvas.width=im?Math.round(im.width*scale):1200;canvas.height=im?Math.round(im.height*scale):610;
+ if(!saved&&source.cal)cal={...source.cal,y:source.cal.y*scale,m:source.cal.m/scale};geo=saved?.geo||{n:80,x:canvas.width*.04,w:canvas.width*.88};
+ $('num').value=geo.n;$('shot').hidden=!!B;
+ start=saved?.start??(source.name.startsWith('示例 ·')?45:Math.max(2,Math.floor(size()*.65)));N=retry?start:(saved?.N??start);
+ if(saved){id=saved.id;for(let k of settings){let el=$(k);el[el.type==='checkbox'?'checked':'value']=saved.opts[k]}
+ if(!retry){P=saved.P;prevX=saved.prevX;checked=saved.checked;$('guess').value=saved.guess;$('side').value=saved.side}}
+ $('pattern').value=id;$('title').value=saved?.title||src.name;$('note').value=retry?'':saved?.note||'';$('reason').value=retry?'锚点选择':saved?.reason||'锚点选择';
+ $('info').textContent=src.name+(B?' · '+Math.round((B[1].t-B[0].t)/60000*100)/100+' 分钟（首段）':' · 线性坐标');
+ $('desc').textContent=B?'扫描只使用已揭晓的行情。点击候选可查看依据。':'自动找点依赖红绿 K 线与柱距，请对照原图。';
+ say(retry?'已回到题目起点。先独立标记，再检查答案。':B?'依次点选锚点，或点「扫描全部 16 种」核对。左右键逐根揭晓。':'先填写总根数并定位首尾，再校准价格。没有校准时只显示像素估值。');render();lab.scrollTop=0
+}
+function line(x,y,u,v,col,dash=[]){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();ctx.setLineDash([])}
+function tag(t,x,y,col){ctx.font='bold '+Math.max(13,Math.round(canvas.width/82))+'px system-ui';let w=ctx.measureText(t).width+12;x=Math.max(0,Math.min(x,canvas.width-w));y=Math.max(14,Math.min(canvas.height-14,y));ctx.fillStyle=col;ctx.fillRect(x,y-14,w,28);ctx.fillStyle='white';ctx.fillText(t,x+6,y+5)}
+function paint(){
+ const W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);
+ if(B){
+ let offset=Math.max(0,Math.min(N-125,(P[0]?.i??N)-3)),view=B.slice(offset,N),price=view.flatMap(b=>[b.h,b.l]);
+ if(z?.d!=null&&$('plot').checked)price.push(z.lo-z.pad,z.hi+z.pad,z.edge);
+ let min=Math.min(...price),max=Math.max(...price),span=max-min||1,dx=(W-210)/Math.max(30,view.length),xx=i=>20+(i-offset)*dx,yy=v=>44+(max-v)/span*(H-100);
+ map={xx,yy,idx:x=>offset+Math.round((x-20)/dx),offset};
+ ctx.fillStyle='#fbfdfd';ctx.fillRect(0,0,W,H);ctx.font='15px monospace';
+ for(let j=0;j<7;j++){let v=min+span*j/6,y=yy(v);line(0,y,W-100,y,'#e7eff1');ctx.fillStyle='#597582';ctx.fillText(fmt(v),W-96,y+5)}
+ view.forEach((b,i)=>{let x=xx(i+offset),color=b.c>=b.o?'#07887b':'#db5652',w=dx*.68;line(x,yy(b.h),x,yy(b.l),color);ctx.fillStyle=color;ctx.fillRect(x-w/2,yy(Math.max(b.o,b.c)),w,Math.max(2,abs(yy(b.o)-yy(b.c))))});
+ ctx.fillStyle='#506c74';ctx.fillText(new Date(B[N-1].t).toISOString().slice(0,16).replace('T',' ')+' UTC',W-260,H-14);
+ }else{
+ ctx.drawImage(img,0,0,W,H);map={xx:xAt,yy:yAt,idx:indexAt,offset:0};
+ if(!raw&&N<size()){let x=xAt(N-.5);ctx.fillStyle='#132f40';ctx.fillRect(x,0,W-x,H);line(x,0,x,H,'#19baa5',[6,6]);if(W-x>110)tag('待揭晓',x+14,H/2,'#285066')}
+ if(mode&&draft)line(0,draft.y,W,draft.y,'#ee981f',[6,5]);
+ if(raw)return
+ }
+ let {xx,yy}=map;
+ if(z?.d!=null&&$('plot').checked){
+ let x=Math.max(0,xx(P.at(-1).i)),end=W-(B?100:4);
+ ctx.fillStyle='#f4ae3233';ctx.fillRect(x,yy(z.hi+z.pad),end-x,yy(z.lo-z.pad)-yy(z.hi+z.pad));ctx.fillStyle='#efa02350';ctx.fillRect(x,yy(z.hi),end-x,yy(z.lo)-yy(z.hi));
+ for(let [val,label,col] of [[z.d,'预计','#a55f03'],[z.edge,'失效','#ba3a45']]){let y=yy(val);if(y>=0&&y<H){line(x,y,end,y,col,[7,6]);tag(label+' '+fmt(val),end-134,y,col)}}
+ if(z.si>=map.offset)tag('完成',xx(z.si),yy(z.actual),'#167d6f')
+ }
+ P.forEach((p,i)=>{let x=xx(p.i),y=yy(p.v),q=P[i-1];if(i)line(xx(q.i),yy(q.v),x,y,'#275dc1');if(x<0)return;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fillStyle='#275dc1';ctx.fill();tag(labels(id)[i],x-10,y+(p.h?-23:23),'#275dc1')})
+}
+function render(){
+ $('seek').max=size();$('seek').value=N;$('prev').disabled=N<=1;$('next').disabled=N>=size();$('counter').textContent=N+' / '+size()+'　起点 '+start;
+ $('accuracy').textContent=(geo.set?'已定位':'估算柱距')+' · '+(cal?'已校准':'像素单位');
+ $('raw').textContent=raw?'恢复遮罩':'查看原图';
+ $('pts').textContent=[...labels(id)].map((n,i)=>n+' '+(P[i]?fmt(P[i].v):'—')).join('　');
+ let opt=options();z=checked?diagnose(id,P,B,N,opt,prevX):null;
+ let r=$('result');r.replaceChildren();
+ if(!z||P.length<labels(id).length)r.textContent=P.length===labels(id).length?'填入预测，点击检查答案。':'下一点选 '+labels(id)[P.length]+' · 依时间从左到右。';
+ else{
+ let el=document.createElement('b');el.textContent=z.state+(z.dir?' · '+(z.dir>0?'看跌':'看涨'):'');el.className=z.fail.length?'warn':'good';r.append(el);
+ if(z.d!=null){let m=document.createElement('div');m.className='metric';
+ for(let [k,t] of [['预计完成点',fmt(z.d)],['失效边界',fmt(z.edge)],['PRZ 原区间',fmt(z.lo)+' ~ '+fmt(z.hi)],['含容差范围',fmt(z.lo-z.pad)+' ~ '+fmt(z.hi+z.pad)]]){
+ let d=document.createElement('div'),s=document.createElement('small');s.textContent=k;d.append(s,t);m.append(d)}r.append(m);
+ if($('guess').value!==''){let g=+$('guess').value;z.notes.push([g>=z.lo-z.pad&&g<=z.hi+z.pad,'预测与中心相差 '+fmt(abs(g-z.d))])}
+ if($('side').value)z.notes.push([$('side').value===(z.dir>0?'看跌':'看涨'),'预测方向 '+$('side').value])}
+ for(let [ok,msg] of z.notes){let p=document.createElement('p');p.className=ok===null?'':ok?'good':'warn';p.textContent=(ok===null?'· ':ok?'✓ ':'× ')+msg;r.append(p)}
+ }
+ paint()
+}
+function seek(n){N=Math.max(1,Math.min(size(),n));P=P.filter(p=>p.i<N);if(!P.length)prevX=null;raw=false;mode='';$('list').replaceChildren();$('ohlc').textContent='';if(N>=size())stop();render()}
+function xy(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.onpointermove=e=>{let {x,y}=xy(e),i=map.idx(x);$('ohlc').textContent=i<0||i>=N?'':B?'#'+(i+1)+'　'+new Date(B[i].t).toISOString().slice(0,16)+' UTC　O '+B[i].o+'　H '+B[i].h+'　L '+B[i].l+'　C '+B[i].c:'第 '+(i+1)+' 根　'+(cal?'价格 ≈ ':'像素 ')+fmt(valAt(y))};
+canvas.onclick=e=>{
+ stop();let q=xy(e),i=map.idx(q.x);
+ if(mode){
+ if(mode==='cal'){let a=prompt('输入这条水平位置的价格');if(!a?.trim()||!Number.isFinite(+a))return;q.v=+a}
+ if(!draft){draft=q;say(mode==='cal'?'点击第二个已知价位。':'点击最后一根 K 线的中心。');paint();return}
+ if(mode==='cal'){let m=(q.v-draft.v)/(q.y-draft.y);if(!Number.isFinite(m)||m>=0)return say('请选另一个位置，越往上价格应越高。');cal={...draft,m}}
+ else{if(q.x<=draft.x)return say('最后一根应在右侧。');geo={n:Math.min(2000,Math.max(3,Math.floor(+$('num').value))),x:draft.x,w:q.x-draft.x,set:true};start=N=Math.ceil(geo.n*.65)}
+ reset();say('已完成。请选择形态并按顺序标点。');render();return}
+ if(raw)return say('请先恢复遮罩。');
+ if(i<0||i>=N||i<map.offset)return say('请点击已显示的 K 线。');
+ if(P.length>=labels(id).length)return say('已选完，点击检查答案或撤销锚点。');
+ if(P.length&&i<=P.at(-1).i)return say('请从左向右点选不同的 K 线。');
+ let h=B?abs(q.y-map.yy(B[i].h))<abs(q.y-map.yy(B[i].l)):P.length?valAt(q.y)>P.at(-1).v:true;
+ P.push({i,v:B?h?B[i].h:B[i].l:valAt(q.y),h});checked=false;render();say('已标记 '+labels(id).slice(0,P.length).split('').join(' → '))};
+
+
+function imageBars(){
+ let temp=document.createElement('canvas');temp.width=canvas.width;temp.height=canvas.height;let c=temp.getContext('2d');c.drawImage(img,0,0,temp.width,temp.height);
+ let {data}=c.getImageData(0,0,temp.width,temp.height),bars=[],w=geo.w/(geo.n-1);
+ for(let i=0;i<N;i++){
+ let best=0,hi,lo;
+ for(let x=Math.max(0,Math.round(xAt(i)-w*.35));x<=Math.min(temp.width-1,Math.round(xAt(i)+w*.35));x++){
+ let run=0;for(let j=0;j<temp.height;j++){
+ let k=4*(j*temp.width+x),r=data[k],g=data[k+1],b=data[k+2];
+ run=(r-g>42&&r-b>32||g-r>42&&g-b>-12)&&data[k+3]>150?run+1:0;
+ if(run>best&&run<temp.height*.55){best=run;hi=j-run+1;lo=j}
+ }}
+ bars.push(best>=3?{h:valAt(hi),l:valAt(lo)}:{h:-Infinity,l:Infinity})}
+ return bars
+}
+function scan(all){
+ stop();raw=false;mode='';paint();
+ const opt=options(),bars=B||imageBars(),list=$('list'),hits=[],pool=[];
+ list.replaceChildren();
+ let from=Math.max(0,N-600);
+ for(let end=from+opt.s*2;end<N;end++){
+ let i=end-opt.s,h=true,l=true;
+ for(let j=1;j<=opt.s&&(h||l);j++){h=h&&bars[i].h>=bars[i-j].h&&bars[i].h>bars[i+j].h;l=l&&bars[i].l<=bars[i-j].l&&bars[i].l<bars[i+j].l}
+ if(h===l)continue;let q={i,v:h?bars[i].h:bars[i].l,h},old=pool.at(-1);
+ if(old&&old.h===h){if(h?q.v<=old.v:q.v>=old.v)continue;pool.pop()}
+ pool.push(q);if(pool.length>5)pool.shift();
+ for(let k of all?names.keys():[id]){
+ if(k===EXT&&B&&opt.openFirst){
+ let oi=B[i].openIdx;
+ if(oi!=null&&oi<i&&(h?q.v>B[oi].o:q.v<B[oi].o)){
+ let pts=[{i:oi,v:B[oi].o,open:true,h:!h},q],r=diagnose(k,pts,B,N,opt);
+ if(r.d!=null&&(!r.fail.length||r.state==='已失效')){hits.push({k,pts,r});continue}
+ }}
+ let len=labels(k).length;if(pool.length<len)continue;
+ let pts=pool.slice(-len),px=k===ABC?pool.at(-4):null;
+ let r=diagnose(k,pts,B,N,opt,px);
+ if(r.d!=null&&(!r.fail.length||r.state==='已失效'))hits.push({k,pts,px,r})
+ }
+ }
+ hits.reverse();hits.sort((a,b)=>Number(['已失效','已到 T4'].includes(a.r.state))-Number(['已失效','已到 T4'].includes(b.r.state)));
+ $('desc').textContent='可见范围内检出 '+hits.length+' 组 · '+(B?'含历史失效案例，按当前可见终点复核。':'截图仅供几何核对，需人工复核锚点。');
+ for(let h of hits){let btn=document.createElement('button');btn.textContent=names[h.k]+' · #'+(h.pts.at(-1).i+1)+' '+h.r.state;btn.onclick=()=>{id=h.k;$('pattern').value=id;P=h.pts.slice();prevX=h.px;checked=true;render();say('选中 '+names[id]+' · '+P.map(p=>'#'+(p.i+1)).join(' → '))};list.append(btn)}
+ if(!hits.length)say('没有通过规则的候选。可检查柱距、Pivot 或手动选点。');else list.firstChild.click()
+}
+const act=(k,f)=>$(k).onclick=()=>{stop();f()};
+act('single',()=>scan(false));act('scan',()=>scan(true));
+act('exit',()=>lab.close());lab.onclose=stop;
+act('demo',()=>load(demo()));
+act('check',()=>{if(P.length!==labels(id).length)return say('请先标完 '+labels(id));checked=true;render();say(B?'已按当前揭晓范围重新计算。':'像素估算仅供练习，完整条件请导入同周期 CSV。')});
+act('align',()=>{mode='align';draft=null;raw=true;paint();say('正在显示原图。先点第一根 K 线中心，再点最后一根。')});
+act('cal',()=>{mode='cal';raw=true;draft=null;paint();say('正在显示原图。点两个已知价格的水平位置，分别输入价格。')});
+act('raw',()=>{mode='';raw=!raw;paint();say(raw?'正在查看未遮挡的原图。':'已恢复遮罩。')});
+act('clear',()=>{reset();render();say('锚点已清空。')});
+act('undo',()=>{P.pop();checked=false;render()});
+$('pattern').onchange=()=>{stop();id=+$('pattern').value;reset();render();say('依次点选 '+labels(id).split('').join(' → '))};
+for(let k of settings)$(k).onchange=()=>{$('list').replaceChildren();render()};
+$('plot').onchange=render;
+act('prev',()=>seek(N-1));act('next',()=>seek(N+1));act('all',()=>seek(size()));
+act('start',()=>{start=N;render();say('重练将回到第 '+N+' 根。')});act('restart',()=>{reset();seek(start);say('已重置，请重新标记。')});
+$('seek').oninput=()=>{stop();seek(+$('seek').value)};
+$('play').onclick=()=>{if(timer)return stop();if(N===size())seek(start<size()?start:1);$('play').textContent='暂停';timer=setInterval(()=>seek(N+1),650)};
+document.addEventListener('keydown',e=>{if(!lab.open)return;e.stopImmediatePropagation();if(!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();seek(N+(e.key==='ArrowLeft'?-1:1))}},true);
+const fileData=f=>new Promise((ok,err)=>{let r=new FileReader;r.onload=()=>ok(r.result);r.onerror=err;r.readAsDataURL(f)});
+async function openFile(f,k){try{
+ if(k==='restore'){
+ let items=JSON.parse(await f.text());if(!Array.isArray(items)||!items.every(a=>a.src&&(a.src.csv||a.src.image)&&Number.isInteger(a.id)&&names[a.id]&&Array.isArray(a.P)&&a.opts))throw Error('无效的训练器备份。');
+ for(let a of items){delete a.key;await dbRun('add',a)}await book();say('已导入 '+items.length+' 条。')
+ }else if(k==='csv')await load({name:f.name,csv:await f.text()});
+ else await load({name:f.name,image:await fileData(f)})
+ }catch(e){say('读取失败 · '+(e.message||'格式不支持'))}}
+for(let k of ['image','csv','restore'])act(k,()=>{let f=$('file');f.accept=k==='image'?'image/*':k==='csv'?'.csv,.txt':'.json';f.value='';f.onchange=()=>{if(f.files[0])openFile(f.files[0],k)};f.click()});
+document.addEventListener('paste',e=>{if(!lab.open)return;e.stopImmediatePropagation();let f=Array.from(e.clipboardData.files).find(v=>v.type.startsWith('image/'));if(f){e.preventDefault();openFile(f,'image')}},true);
+function dbRun(method,value){return new Promise((ok,fail)=>{
+ let req=indexedDB.open('fhps-replay-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('cases',{keyPath:'key',autoIncrement:true});
+ req.onerror=()=>fail(req.error);req.onsuccess=()=>{let db=req.result,t=db.transaction('cases',method==='getAll'?'readonly':'readwrite'),store=t.objectStore('cases'),r=method==='getAll'?store.getAll():store[method](value);
+ t.oncomplete=()=>{db.close();ok(r.result)};t.onabort=()=>fail(t.error)}
+})}
+async function book(){let list=$('book');try{
+ const rows=await dbRun('getAll');list.textContent=rows.length?'':'暂无记录。保存后可查看原答案或从起点重练。';
+ for(let a of rows.reverse()){
+ let el=document.createElement('article'),b=document.createElement('b');b.textContent=a.title+' · '+a.reason+'　'+a.date;el.append(b,document.createElement('br'));
+ for(let [txt,fn] of [['重练',()=>load(a.src,a,true)],['查看原答案',()=>load(a.src,a)],['删除',async()=>{if(confirm('确认删除这条练习？')){await dbRun('delete',a.key);await book()}}]]){
+ let btn=document.createElement('button');btn.textContent=txt;btn.onclick=async()=>{try{await fn()}catch(e){say(e.message)}};el.append(btn)}list.append(el)}
+ }catch{list.textContent='当前浏览器无法使用本地数据库，请启用网站存储。'}}
+act('save',async()=>{try{
+ await dbRun('add',{src,geo,cal,id,start,N,P,prevX,opts:options(),checked,side:$('side').value,guess:$('guess').value,note:$('note').value,reason:$('reason').value,title:$('title').value||src.name,date:new Date().toLocaleDateString()});
+ await book();say('已保存到本机错题本。')}catch(e){say('保存失败，请检查本地存储权限或可用空间。')}});
+act('backup',async()=>{try{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await dbRun('getAll'))],{type:'application/json'}));a.download='FHPS-错题本.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){say(e.message)}});
+async function launch(source,k){
+ if(!lab.open)lab.showModal();
+ if(k!=null)id=k;
+ if(source||firstTime){await load(source||demo());firstTime=false}
+ await book()
+}
+document.getElementById('openLab').onclick=()=>launch();
+document.addEventListener('fhps-start',async e=>{await launch(e.detail.source,e.detail.k);if(e.detail.auto)scan(false)});
+
+})();</script></body></html>
 
 
 
